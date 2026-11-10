@@ -1,0 +1,2899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Kayla - Baby Feeding & Growth Tracker</title>
+  
+  <link rel="manifest" href="./manifest.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Kayla Tracker">
+  <meta name="theme-color" id="themeColorMeta" content="#14110E">
+
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+
+  <style>
+    :root {
+      --bg: #14110E; --card-bg: #1E1915; --card-sub: #27211B; --text: #F5EAE0; --text-muted: #A39385;
+      --border: rgba(255, 166, 43, 0.16); --primary: #FF9F1C; --primary-soft: #2D1E12;
+      --primary-border: rgba(255, 159, 28, 0.35); --secondary: #B388FF; --secondary-soft: #281D3B;
+      --btn-secondary-bg: #2C241E; --accent-green: #4CD964; --accent-green-soft: #1E2B1E;
+      --warning: #FFB340; --warning-soft: #302416; --danger: #FF453A;
+      --night-waking: #5856D6; /* Deep purple/blue for night wakings */
+      --safe-top: env(safe-area-inset-top, 24px); --safe-bottom: env(safe-area-inset-bottom, 20px);
+    }
+    body.light-mode {
+      --bg: #F8F8FA; --card-bg: #FFFFFF; --card-sub: #F2F2F7; --text: #1C1C1E; --text-muted: #8E8E93;
+      --border: rgba(0, 0, 0, 0.08); --primary: #F26430; --primary-soft: #FFF2ED;
+      --primary-border: rgba(242, 100, 48, 0.25); --secondary: #5856D6; --secondary-soft: #F0EFFF;
+      --btn-secondary-bg: #EFEFF4; --accent-green: #34C759; --accent-green-soft: #EBF9EE;
+      --warning: #FF9500; --warning-soft: #FFF7EC; --night-waking: #3A38B5;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; font-family: "Tw Cen MT", "Century Gothic", sans-serif; }
+    body {
+      background-color: var(--bg); color: var(--text);
+      padding-top: calc(var(--safe-top) + 4px); padding-bottom: calc(var(--safe-bottom) + 95px);
+      -webkit-font-smoothing: antialiased; user-select: none;
+      background-image: radial-gradient(circle at 12% 18%, rgba(255, 159, 28, 0.07), transparent 42%), radial-gradient(circle at 50% 92%, rgba(76, 217, 100, 0.055), transparent 48%);
+      background-attachment: fixed;
+    }
+    /* iPhone 17 Pro Max Optimization */
+    .container { max-width: 550px; margin: 0 auto; padding: 0 16px; }
+
+    .single-line-fit { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; display: block; max-width: 100%; }
+    .partner-banner { background: var(--card-bg); border: 1.5px solid var(--accent-green); color: var(--text); border-radius: 18px; padding: 10px 14px; margin-bottom: 12px; display: none; align-items: center; gap: 12px; box-shadow: 0 4px 16px rgba(76, 217, 100, 0.2); cursor: pointer; }
+    .milestone-banner { background: var(--warning-soft); border: 1px solid var(--warning); color: var(--text); border-radius: 16px; padding: 12px 14px; margin-bottom: 14px; display: flex; align-items: center; gap: 12px; cursor: pointer; }
+
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 6px; }
+    .profile-info { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+    .avatar-wrapper { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: var(--primary-soft); display: flex; align-items: center; justify-content: center; border: 2px solid var(--primary); cursor: pointer; flex-shrink: 0; }
+    .avatar-img { width: 100%; height: 100%; object-fit: cover; }
+    .avatar-placeholder { font-size: 22px; }
+    .baby-details { min-width: 0; flex: 1; }
+    .baby-details h1 { font-size: 18px; font-weight: 700; letter-spacing: -0.3px; display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sync-status { font-size: 10.5px; padding: 2px 7px; border-radius: 10px; font-weight: 700; flex-shrink: 0; }
+    .sync-live { background: var(--accent-green-soft); color: var(--accent-green); }
+    .sync-offline { background: #FFF4E5; color: var(--warning); }
+    .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .icon-btn { width: 36px; height: 36px; border-radius: 50%; background: var(--card-bg); border: 1px solid var(--border); color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 15px; }
+    .icon-btn:active { transform: scale(0.92); }
+
+    .lang-flap-wrapper { position: relative; }
+    .lang-flap-btn { height: 36px; padding: 0 10px; border-radius: 18px; background: var(--card-bg); border: 1px solid var(--primary-border); color: var(--text); display: flex; align-items: center; gap: 4px; font-size: 15px; cursor: pointer; }
+    .lang-flap-dropdown { display: none; position: absolute; top: 42px; right: 0; background: var(--card-bg); border: 1px solid var(--primary-border); border-radius: 16px; padding: 6px; z-index: 250; box-shadow: 0 10px 26px rgba(0,0,0,0.35); flex-direction: column; gap: 4px; min-width: 132px; }
+    .lang-flap-dropdown.open { display: flex; }
+    .lang-flap-option { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 11px; font-size: 13px; font-weight: 700; color: var(--text); cursor: pointer; }
+    .lang-flap-option:active { background: var(--primary-soft); color: var(--primary); }
+    .role-badge { display: flex; align-items: center; gap: 4px; background: var(--card-bg); border: 1px solid var(--border); color: var(--text); padding: 7px 12px; border-radius: 18px; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+
+    .card { background: var(--card-bg); border-radius: 22px; padding: 18px; margin-bottom: 14px; box-shadow: 0 3px 14px rgba(0, 0, 0, 0.04); border: 1px solid var(--border); }
+    .card-title { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .section-header { display: flex; align-items: center; gap: 14px; margin: 2px 0 15px; padding: 14px 16px; border-radius: 20px; background: linear-gradient(135deg, var(--primary-soft), transparent 140%); border: 1px solid var(--primary-border, var(--border)); }
+    .section-header .sh-icon { font-size: 26px; width: 44px; height: 44px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: var(--card-bg); }
+    .section-header .sh-title { font-size: 17px; font-weight: 700; color: var(--text); line-height: 1.15; }
+    .section-header .sh-sub { font-size: 12px; font-weight: 600; color: var(--text-muted); margin-top: 2px; }
+
+    .hero-card { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .hero-metric-val { font-size: 28px; font-weight: 800; letter-spacing: -0.6px; color: var(--text); margin: 3px 0 2px; }
+    .hero-sub { font-size: 13px; color: var(--text-muted); font-weight: 500; }
+    .sleep-live-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 15.5px; font-weight: 700; color: var(--accent-green); background: var(--accent-green-soft); border: 1px solid rgba(76, 217, 100, 0.35); padding: 5px 12px; border-radius: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .hero-icon-badge { width: 46px; height: 46px; border-radius: 14px; background: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0; cursor: pointer; }
+    
+    .hero-footer { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
+    .hero-footer-label { color: var(--text-muted); font-weight: 600; white-space: nowrap; flex-shrink: 0; }
+    .next-feed-pill { background: var(--primary-soft); color: var(--primary); font-weight: 700; font-size: 12px; padding: 4px 10px; border-radius: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 100%; }
+    .next-feed-pill.feed-overdue { background: #fff3cd; color: #8a6d00; }
+    .next-feed-pill.feed-urgent { background: #f8d7da; color: #b02a37; }
+
+    .interval-mini-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); font-size: 11.5px; color: var(--text-muted); }
+    .interval-pills { display: flex; gap: 5px; flex-wrap: wrap; }
+    .interval-pill { padding: 4px 10px; border-radius: 10px; background: var(--card-sub); border: 1px solid var(--border); color: var(--text-muted); font-size: 11.5px; font-weight: 700; cursor: pointer; }
+    .interval-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .countdown-box { background: var(--card-sub); border: 1px solid var(--primary-border); border-radius: 16px; padding: 12px 16px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; }
+    .countdown-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+    .countdown-pill { background: var(--primary); color: #fff; font-weight: 800; font-size: 12px; padding: 5px 12px; border-radius: 12px; white-space: nowrap; flex-shrink: 0; }
+
+    .action-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+    .action-btn { background: var(--card-bg); border: 1px solid var(--border); color: var(--text); border-radius: 18px; height: 64px; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.04); transition: transform 0.1s ease; }
+    .action-btn:active { transform: scale(0.92); border-color: var(--primary); }
+    .action-btn .icon-tile { font-size: 28px; line-height: 1; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: var(--card-sub); }
+    .action-btn svg { width: 30px; height: 30px; display: block; }
+
+    .log-hour-group { background: var(--card-sub); border: 1px solid var(--border); border-radius: 16px; padding: 0 14px; margin-bottom: 10px; overflow: hidden; }
+    .log-hour-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; cursor: pointer; }
+    .log-hour-body { border-top: 1px dashed var(--border); padding: 4px 0 8px; display: none; }
+    .log-hour-group.open .log-hour-body { display: block; }
+    .log-hour-label { font-size: 13.5px; font-weight: 700; color: var(--primary); display: flex; align-items: center; gap: 6px; }
+    .log-hour-meta { font-size: 11.5px; font-weight: 600; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
+    .hour-chevron { font-size: 14px; color: var(--primary); transition: transform 0.2s ease; }
+    .log-hour-group.open .hour-chevron { transform: rotate(90deg); }
+
+    .feed-item { display: flex; justify-content: space-between; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+    .feed-item:last-child { border-bottom: none; }
+    .feed-left { display: flex; align-items: flex-start; gap: 12px; flex: 1; min-width: 0; }
+    .feed-icon { font-size: 20px; width: 38px; height: 38px; background: var(--card-bg); border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .feed-meta { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+    .feed-notes-bubble { margin-top: 5px; background: var(--card-bg); border-left: 3px solid var(--primary); padding: 5px 10px; border-radius: 4px 8px 8px 4px; font-size: 12.5px; color: var(--text); }
+    .feed-photo-thumb { width: 60px; height: 60px; border-radius: 12px; object-fit: cover; margin-top: 8px; cursor: pointer; border: 1px solid var(--border); }
+    .feed-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; margin-left: 10px; }
+    .feed-detail { font-weight: 700; color: var(--primary); text-align: right; font-size: 12.5px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .action-icon-btn { color: var(--text-muted); background: none; border: none; font-size: 16px; cursor: pointer; padding: 4px; }
+
+    .appt-badge { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 5px 10px; border-radius: 10px; white-space: nowrap; border: 1px solid; }
+
+    /* Calendar Grid */
+    .cal-controls { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
+    .cal-selects { display: flex; gap: 8px; flex: 1; }
+    .cal-select { background: var(--card-sub); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 8px 12px; font-size: 13px; font-weight: 700; flex: 1; }
+    .cal-nav-btn { width: 38px; height: 38px; border-radius: 50%; background: var(--card-sub); border: 1px solid var(--border); color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+    .cal-weekdays { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 6px; }
+    .cal-days-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+    .cal-cell { aspect-ratio: 1; background: var(--card-sub); border-radius: 12px; border: 1px solid transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 13.5px; font-weight: 600; cursor: pointer; position: relative; }
+    .cal-cell.empty { background: transparent; cursor: default; }
+    .cal-cell.today { border-color: var(--primary); font-weight: 800; }
+    .cal-cell.selected { background: var(--primary) !important; color: #FFFFFF !important; font-weight: 800; }
+    .cal-badge-icon { position: absolute; top: 2px; right: 3px; font-size: 10px; }
+    .cal-dots-wrap { display: flex; gap: 2px; height: 4px; margin-top: 3px; }
+    .cal-event-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--accent-green); }
+    .cal-cell.selected .cal-event-dot { background: #FFFFFF; }
+
+    .category-pills { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin: 12px 0; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; }
+    .cat-pill { background: var(--card-sub); border: 1px solid var(--border); color: var(--text-muted); padding: 8px 14px; border-radius: 14px; font-size: 12.5px; font-weight: 700; white-space: nowrap; cursor: pointer; flex-shrink: 0; }
+    .cat-pill.active { background: var(--card-bg); color: var(--text); border-color: var(--primary); }
+
+    /* Chart */
+    .routine-grid { display: flex; gap: 8px; height: 160px; margin: 16px 0 10px; align-items: flex-end; }
+    .routine-col { flex: 1; height: 100%; background: var(--card-sub); border-radius: 14px; display: flex; flex-direction: column-reverse; overflow: hidden; cursor: pointer; border: 2px solid transparent; position: relative; }
+    .routine-col.active { border-color: var(--primary); box-shadow: 0 4px 12px rgba(255, 159, 28, 0.22); }
+    .routine-col.empty-day { opacity: 0.45; }
+    .rseg { width: 100%; transition: height 0.3s ease; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .rseg-sleep { background: linear-gradient(180deg, #5FE07A, #39C75A); }
+    .rseg-feed { background: linear-gradient(180deg, #FFB84A, #FF9F1C); }
+    .rseg-diaper { background: linear-gradient(180deg, #4A9DFF, #007AFF); }
+    .rseg-night { background: linear-gradient(180deg, var(--night-waking), #3A38B5); }
+    .rseg-count { font-size: 11px; font-weight: 800; color: #fff; line-height: 1; text-shadow: 0 1px 2px rgba(0,0,0,0.3); }
+    .routine-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 11.5px; font-weight: 600; color: var(--text-muted); }
+    .routine-legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    /* Modals & Forms */
+    .chips-group { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .chip { background: var(--card-sub); border: 1px solid var(--border); color: var(--text); padding: 9px 14px; border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .chip.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+    input[type=range] { width: 100%; accent-color: var(--primary); margin: 12px 0; }
+    input[type=datetime-local], input[type=date], input[type=text], input[type=number], input[type=password], select, textarea { width: 100%; padding: 13px; border-radius: 14px; border: 1px solid var(--border); background: var(--card-bg); color: var(--text); font-size: 15px; outline: none; }
+    .btn-row { display: flex; gap: 10px; }
+    .btn { flex: 1; padding: 15px; border-radius: 14px; font-size: 15px; font-weight: 700; text-align: center; border: none; cursor: pointer; }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--primary); color: #FFFFFF; }
+    .btn-secondary { background: var(--btn-secondary-bg); color: var(--text); }
+    .btn-purple { background: var(--secondary); color: #FFFFFF; }
+    .btn-green { background: var(--accent-green); color: #14110E; }
+    .btn-danger { background: var(--danger); color: #FFFFFF; }
+
+    .modal-backdrop { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.75); z-index: 200; backdrop-filter: blur(8px); }
+    .modal-sheet { position: fixed; bottom: 0; left: 0; right: 0; margin: 0 auto; width: 100%; max-width: 650px; background: var(--card-bg); color: var(--text); border-radius: 26px 26px 0 0; padding: 22px 20px; z-index: 201; max-height: 90vh; overflow-y: auto; padding-bottom: calc(var(--safe-bottom) + 24px); }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; font-weight: 700; font-size: 18px; }
+    .close-btn { background: var(--btn-secondary-bg); color: var(--text); border: none; border-radius: 50%; width: 34px; height: 34px; cursor: pointer; font-weight: 700; font-size: 16px; }
+
+    .bottom-tab-bar { position: fixed; bottom: 0; left: 0; right: 0; margin: 0 auto; max-width: 550px; width: 100%; background: var(--card-bg); border-top: 1px solid var(--border); padding: 8px 6px calc(var(--safe-bottom) + 8px); display: grid; grid-template-columns: repeat(7, 1fr); z-index: 99; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+    .tab-item { display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--text-muted); cursor: pointer; font-size: 10px; font-weight: 700; min-width: 0; }
+    .tab-item > div:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .tab-item.active { color: var(--primary); }
+    .tab-icon { font-size: 19px; line-height: 1.1; transition: transform 0.2s ease; }
+    .tab-item.active .tab-icon { transform: scale(1.15); }
+    
+    /* Toggle Switch */
+    .ios-switch { position: relative; display: inline-block; width: 50px; height: 28px; flex-shrink: 0; }
+    .ios-switch input { opacity: 0; width: 0; height: 0; }
+    .ios-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #3A3A3C; border-radius: 28px; transition: .25s; }
+    .ios-slider:before { position: absolute; content: ""; height: 22px; width: 22px; left: 3px; bottom: 3px; background-color: white; border-radius: 50%; transition: .25s; }
+    input:checked + .ios-slider { background-color: var(--accent-green); }
+    input:checked + .ios-slider:before { transform: translateX(22px); }
+
+    .reminder-item-card { background: var(--card-sub); border: 1px solid var(--border); border-radius: 16px; padding: 15px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .reminder-item-left { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
+    .reminder-item-icon { font-size: 24px; flex-shrink: 0; }
+    .reminder-item-title { font-size: 14.5px; font-weight: 700; }
+    .reminder-item-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; line-height: 1.3; }
+
+    .push-status-pill { font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); }
+    .push-status-pill.granted { background: var(--accent-green-soft); color: var(--accent-green); }
+
+    /* Monthly Album Grid */
+    .monthly-album-grid { display: flex; flex-direction: row; flex-wrap: nowrap; gap: 12px; overflow-x: auto; padding: 6px 2px 14px; width: 100%; -webkit-overflow-scrolling: touch; }
+    .month-slot { flex: 0 0 102px; width: 102px; background: var(--card-sub); border: 1px solid var(--border); border-radius: 18px; padding: 12px 8px; text-align: center; cursor: pointer; display: flex; flex-direction: column; align-items: center; }
+    .month-slot-img-wrap { width: 62px; height: 62px; border-radius: 50%; background: var(--card-bg); border: 2px dashed var(--border); display: flex; align-items: center; justify-content: center; margin-bottom: 8px; overflow: hidden; flex-shrink: 0; }
+    .month-slot-img-wrap img { width: 100%; height: 100%; object-fit: cover; }
+    .month-slot-name { font-size: 12px; font-weight: 700; color: var(--text); white-space: nowrap; }
+    .month-slot-date { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div id="partnerToast" class="partner-banner">
+    <span style="font-size:24px;">🔔</span>
+    <div style="flex:1; min-width:0;">
+      <div style="font-weight:700; font-size:14px;" id="partnerToastTitle">Partner logged an entry</div>
+      <div style="font-size:12px; color:var(--text-muted);" id="partnerToastSub">just now</div>
+    </div>
+    <span style="font-size:18px; color:var(--text-muted); padding:4px;" onclick="this.parentElement.style.display='none'">✕</span>
+  </div>
+
+  <div id="milestoneBanner" class="milestone-banner" style="display:none;" onclick="openTabByName('calendar')">
+    <span style="font-size:28px;" id="bannerEmoji">🎂</span>
+    <div style="min-width:0; flex:1;">
+      <div style="font-weight:700; font-size:14px;" id="bannerTitle">Alert</div>
+      <div style="font-size:12px; color:var(--text-muted); margin-top:3px;" id="bannerSub">Upcoming reminder</div>
+    </div>
+  </div>
+
+  <div class="header">
+    <div class="profile-info">
+      <div class="avatar-wrapper" onclick="openProfileLightbox()">
+        <img id="babyPhoto" class="avatar-img" style="display:none;" alt="Baby">
+        <span id="babyEmoji" class="avatar-placeholder">👶</span>
+      </div>
+      <input type="file" id="photoInput" accept="image/*" style="display:none;" onchange="handlePhotoUpload(event)">
+      <div class="baby-details">
+        <h1><span data-baby-name onclick="openModal('parentSettingsModal')" style="cursor:pointer;">Kayla</span> <span id="syncBadge" class="sync-status sync-live">● Live</span></h1>
+        <div class="baby-age" id="ageDisplay" style="display:none;"></div> <!-- Hidden in header, moved to Milestone box -->
+      </div>
+    </div>
+    
+    <div class="header-actions">
+      <div class="lang-flap-wrapper" id="langFlapWrapper">
+        <button class="lang-flap-btn" onclick="toggleLangFlap(event)" title="Change Language">
+          <span id="currentLangFlag">🇬🇧</span>
+          <span class="flap-caret">▾</span>
+        </button>
+        <div class="lang-flap-dropdown" id="langFlapMenu"></div>
+      </div>
+      <button class="icon-btn" onclick="openModal('geminiAiModal')" style="border-color:var(--secondary); color:var(--secondary);">✨</button>
+      <button class="icon-btn" id="nightModeBtn" onclick="toggleNightMode()"><span id="nightModeIcon">☀️</span></button>
+      <button class="icon-btn" onclick="manualRefresh()"><svg id="refreshIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg></button>
+      <div class="role-badge" onclick="openModal('parentSettingsModal')" id="roleBadge">Dad</div>
+    </div>
+  </div>
+
+  <!-- ================= TAB 1: TODAY ================= -->
+  <div id="tab-today" class="tab-page">
+    <div class="section-header">
+      <div class="sh-icon">🍼</div>
+      <div style="min-width:0; flex:1;">
+        <div class="sh-title" data-i18n="today_title">Today at a Glance</div>
+        <div class="sh-sub"><span data-baby-name>Kayla</span> • <span data-i18n="today_sub">Feeds, sleep & care</span></div>
+      </div>
+    </div>
+
+    <!-- Merged Milestone & Age Box -->
+    <div class="countdown-box" onclick="openTabByName('milestones')">
+      <div class="countdown-left">
+        <span style="font-size:24px;">🎂</span>
+        <div style="min-width:0; flex:1;">
+          <div class="single-line-fit" style="font-weight:700; font-size:13.5px;" id="countdownTitle">Calculating milestone...</div>
+          <div class="single-line-fit" style="font-size:12px; color:var(--text-muted);" id="countdownSub">Loading age...</div>
+        </div>
+      </div>
+      <div class="countdown-pill" id="countdownPill">-- Days</div>
+    </div>
+
+    <div class="card">
+      <div class="hero-card">
+        <div style="min-width:0; flex:1;">
+          <div class="card-title" style="margin-bottom:0;" data-i18n="last_feeding">LAST FEEDING</div>
+          <div class="hero-metric-val" id="lastFeedTime">--</div>
+          <div class="hero-sub single-line-fit" id="lastFeedDetail">No feeds logged yet</div>
+        </div>
+        <div class="hero-icon-badge" onclick="openModal('bottleModal')">🍼</div>
+      </div>
+
+      <div class="hero-footer">
+        <span class="hero-footer-label" data-i18n="next_suggested_feed">⏰ Next feed:</span>
+        <span class="next-feed-pill" id="nextFeedPrediction">Calculating...</span>
+      </div>
+
+      <div class="interval-mini-bar">
+        <span data-i18n="feed_every">Feed interval:</span>
+        <div class="interval-pills" id="quickIntervalPills">
+          <span class="interval-pill" data-hrs="2" onclick="updateFeedInterval(2)">2h</span>
+          <span class="interval-pill" data-hrs="2.5" onclick="updateFeedInterval(2.5)">2.5h</span>
+          <span class="interval-pill" data-hrs="3" onclick="updateFeedInterval(3)">3h</span>
+          <span class="interval-pill" data-hrs="4" onclick="updateFeedInterval(4)">4h</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:16px 18px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+        <div style="min-width:0; flex:1;">
+          <div class="card-title" style="margin-bottom:0;" data-i18n="awake_window">AWAKE WINDOW</div>
+          <div class="card-subtitle" id="awakeGoalSubtitle">Goal: 75–120m</div>
+          <div class="hero-metric-val" id="wakeWindowTime" style="font-size:24px; margin:5px 0;">--</div>
+          <div class="hero-sub single-line-fit" id="wakeStatus">Time to wind down</div>
+        </div>
+        <button class="btn btn-purple" style="flex:none; padding:12px 18px; font-size:13.5px; white-space:nowrap;" onclick="openModal('sleepModal')" data-i18n="sleep_nap_btn">
+          🌙 Sleep / Nap
+        </button>
+      </div>
+    </div>
+
+    <div class="action-grid">
+      <div class="action-btn" onclick="openModal('bottleModal')"><span class="icon-tile">🍼</span></div>
+      <div class="action-btn" onclick="openModal('foodModal')"><span class="icon-tile">🥣</span></div>
+      <div class="action-btn" onclick="openModal('diaperModal')">
+        <span class="icon-tile">
+          <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="32" cy="16" r="10" fill="#FFCC99"/>
+            <path d="M30 6C33 4 37 6 35 10" stroke="#6B4423" stroke-width="2.5" stroke-linecap="round"/>
+            <circle cx="28.5" cy="15.5" r="1.5" fill="#2C1E14"/>
+            <circle cx="35.5" cy="15.5" r="1.5" fill="#2C1E14"/>
+            <path d="M29 19.5Q32 22 35 19.5" stroke="#D96B43" stroke-width="2" stroke-linecap="round"/>
+            <path d="M22 27C22 25 42 25 42 27L44 36H20L22 27Z" fill="#FFCC99"/>
+            <path d="M22 46L19 56M42 46L45 56" stroke="#FFCC99" stroke-width="5.5" stroke-linecap="round"/>
+            <path d="M19 35H45L43 47C40 51 24 51 21 47L19 35Z" fill="#FFFFFF" stroke="#5AA9FF" stroke-width="2.2"/>
+            <rect x="19" y="36" width="6" height="4" rx="2" fill="#FF9F1C"/>
+            <rect x="39" y="36" width="6" height="4" rx="2" fill="#FF9F1C"/>
+          </svg>
+        </span>
+      </div>
+      <div class="action-btn" onclick="openModal('pumpModal')"><span class="icon-tile">🤱</span></div>
+      <div class="action-btn" onclick="openModal('bathModal')"><span class="icon-tile">🛁</span></div>
+      <div class="action-btn" onclick="openModal('growthModal')"><span class="icon-tile">📏</span></div>
+      <div class="action-btn" onclick="openModal('exerciseModal')"><span class="icon-tile">🤸</span></div>
+      <div class="action-btn" onclick="openModal('vaccineModal')"><span class="icon-tile">💉</span></div>
+      <div class="action-btn" onclick="openModal('medModal')"><span class="icon-tile">💊</span></div>
+      <div class="action-btn" onclick="openModal('tempModal')"><span class="icon-tile">🌡️</span></div>
+      <div class="action-btn" onclick="openModal('moodModal')"><span class="icon-tile">😊</span></div>
+      <div class="action-btn" onclick="openTabByName('formula')"><span class="icon-tile">💷</span></div>
+    </div>
+  </div>
+
+  <!-- ================= TAB 2: FULL MONTH CALENDAR ================= -->
+  <div id="tab-calendar" class="tab-page" style="display:none;">
+    <div class="section-header">
+      <div class="sh-icon">📅</div>
+      <div>
+        <div class="sh-title" data-i18n="cal_title">Calendar & History</div>
+        <div class="sh-sub" data-i18n="cal_sub">Browse any day's activity by hour</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">
+        <span data-i18n="interactive_cal">INTERACTIVE CALENDAR</span>
+        <button class="btn btn-secondary" style="flex:none; padding:5px 12px; font-size:12px;" onclick="jumpToCurrentToday()" data-i18n="jump_today">Jump to Today</button>
+      </div>
+
+      <div class="cal-controls">
+        <button class="cal-nav-btn" onclick="changeCalMonth(-1)">‹</button>
+        <div class="cal-selects">
+          <select class="cal-select" id="calMonthSelect" onchange="onCalSelectChange()">
+            <option value="0">Jan</option><option value="1">Feb</option><option value="2">Mar</option>
+            <option value="3">Apr</option><option value="4">May</option><option value="5">Jun</option>
+            <option value="6">Jul</option><option value="7">Aug</option><option value="8">Sep</option>
+            <option value="9">Oct</option><option value="10">Nov</option><option value="11">Dec</option>
+          </select>
+          <select class="cal-select" id="calYearSelect" onchange="onCalSelectChange()">
+            <option value="2026">2026</option><option value="2027">2027</option><option value="2028">2028</option>
+          </select>
+        </div>
+        <button class="cal-nav-btn" onclick="changeCalMonth(1)">›</button>
+      </div>
+
+      <div class="cal-weekdays">
+        <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+      </div>
+      <div class="cal-days-grid" id="fullMonthGrid"></div>
+    </div>
+
+    <div class="category-pills">
+      <div class="cat-pill active" onclick="filterCalendarCategory('all', this)" data-i18n="filter_all">📋 All Events</div>
+      <div class="cat-pill" onclick="filterCalendarCategory('vaccine', this)" data-i18n="filter_vaccine">💉 Vaccines</div>
+      <div class="cat-pill" onclick="filterCalendarCategory('health', this)" data-i18n="filter_health">🩺 Health</div>
+      <div class="cat-pill" onclick="filterCalendarCategory('exercise', this)" data-i18n="filter_exercise">🤸 Exercise</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="cursor:pointer; margin-bottom:0;" onclick="toggleCalendarLogs()">
+        <span id="selectedDateTitle">LOGS FOR TODAY</span>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <button class="btn btn-secondary" style="padding:5px 10px; font-size:12px;" onclick="event.stopPropagation(); openCareLogChooser()">+ Log</button>
+          <span id="calendarLogsToggle" style="font-size:18px; color:var(--primary);">▾</span>
+        </div>
+      </div>
+      <div style="font-size:12px; color:var(--text-muted); margin-top:5px;" data-i18n="tap_hour_hint">Tap any hour card below to expand or collapse its logs</div>
+      <div id="calendarDayActivity" style="display:block; margin-top:12px;"></div>
+    </div>
+  </div>
+
+  <!-- ================= TAB 3: INSIGHTS & REPORTS ================= -->
+  <div id="tab-reports" class="tab-page" style="display:none;">
+    <div class="section-header">
+      <div class="sh-icon">📊</div>
+      <div>
+        <div class="sh-title" data-i18n="insights_title">Insights & Reports</div>
+        <div class="sh-sub" data-i18n="insights_sub">07:00 day cycle, Excel export & overnight split</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span data-i18n="night_vs_day_title">🌙 OVERNIGHT (00:00–07:00) VS DAY (07:00+)</span>
+      </div>
+      <div id="nightVsDaySplitContent" style="font-size:13px; line-height:1.5;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span data-i18n="weekly_pediatric">WEEKLY PEDIATRIC SUMMARY</span>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-green" style="flex:none; padding:6px 12px; font-size:12px;" onclick="exportFormattedExcelReport()">📊 Excel</button>
+          <button class="btn btn-primary" style="flex:none; padding:6px 12px; font-size:12px;" onclick="printWeeklyPDF()">📄 PDF</button>
+        </div>
+      </div>
+      <div id="weeklyReportSummaryContent" style="font-size:13.5px; line-height:1.55;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span data-i18n="routine_pattern">24-HOUR ROUTINE (FROM 07:00 AM)</span>
+        <span style="font-size:11.5px; color:var(--primary); font-weight:700;" data-i18n="tap_column">Tap bar</span>
+      </div>
+      <div class="routine-legend">
+        <span><i class="legend-dot" style="background:#39C75A;"></i>Sleep</span>
+        <span><i class="legend-dot" style="background:var(--night-waking);"></i>Night Wakings</span>
+        <span><i class="legend-dot" style="background:#FF9F1C;"></i>Feeds</span>
+        <span><i class="legend-dot" style="background:#007AFF;"></i>Diapers</span>
+      </div>
+      <div class="routine-grid" id="routineGridChart"></div>
+      <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:600; color:var(--text-muted); padding:0 2px;" id="routineDaysLabel"></div>
+      <div style="font-size:11.5px; color:var(--text-muted); margin-top:10px; text-align:center;" data-i18n="routine_7am_note">Day cycle runs 07:00 AM – 07:00 AM • Night wakings (00:00–07:00) shown above.</div>
+
+      <div class="day-inspect-card" id="dayInspectBox" style="background:var(--card-sub); border-radius:16px; padding:14px; margin-top:14px; border:1px solid var(--border);">
+        <div style="font-weight:700; font-size:14px; margin-bottom:5px;" id="inspectDateTitle">Routine Breakdown</div>
+        <div style="font-size:13px; color:var(--text-muted);" id="inspectDateDetails"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span id="dailySummaryTitle">TODAY'S SUMMARY</span>
+        <button class="btn btn-primary" style="flex:none; padding:6px 12px; font-size:12.5px;" onclick="shareDailySummary()">📤 Share</button>
+      </div>
+      <div id="dailySummaryContent" style="font-size:13.5px; line-height:1.6; white-space:pre-wrap;"></div>
+    </div>
+  </div>
+
+  <!-- ================= TAB 4: FORMULA SPEND TRACKER ================= -->
+  <div id="tab-formula" class="tab-page" style="display:none;">
+    <div class="section-header">
+      <div class="sh-icon">💷</div>
+      <div>
+        <div class="sh-title" data-i18n="formula_tab_title">Formula Spend Tracker</div>
+        <div class="sh-sub" data-i18n="formula_tab_sub">Weekly & monthly formula budget</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span data-i18n="formula_budget_overview">SPEND OVERVIEW</span>
+        <select id="formulaMonthFilter" class="cal-select" style="flex:none; width:auto; padding:6px 12px; font-size:12.5px;" onchange="renderFormulaTab()"></select>
+      </div>
+      <div class="stat-tiles">
+        <div class="stat-tile">
+          <div class="stat-tile-icon">📅</div>
+          <div>
+            <div class="stat-tile-val" id="formulaWeekSpend">£0.00</div>
+            <div class="stat-tile-label" id="formulaWeekTins" data-i18n="this_week_spend">Last 7 Days</div>
+          </div>
+        </div>
+        <div class="stat-tile active">
+          <div class="stat-tile-icon">🗓️</div>
+          <div>
+            <div class="stat-tile-val" id="formulaMonthSpend">£0.00</div>
+            <div class="stat-tile-label" id="formulaMonthTins" data-i18n="this_month_spend">Selected Month</div>
+          </div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-tile-icon">🍼</div>
+          <div>
+            <div class="stat-tile-val" id="formulaAvgWeekly">£0.00</div>
+            <div class="stat-tile-label" data-i18n="avg_week_month">Avg / Week (Month)</div>
+          </div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-tile-icon">📦</div>
+          <div>
+            <div class="stat-tile-val" id="formulaTotalTinsYear">0</div>
+            <div class="stat-tile-label" data-i18n="total_tins_bought">Total Tins Logged</div>
+          </div>
+        </div>
+      </div>
+      <div class="btn-row" style="margin-top:14px;">
+        <button class="btn btn-primary" onclick="openFormulaPurchaseModal()" data-i18n="add_formula_purchase">+ Log Formula Purchase</button>
+        <button class="btn btn-green" style="flex:none; padding:15px 16px;" onclick="exportFormattedExcelReport()">📊 Export Excel</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span data-i18n="formula_purchase_history">FORMULA PURCHASE LOGS</span>
+      </div>
+      <div id="formulaPurchasesList"></div>
+    </div>
+  </div>
+
+  <!-- ================= TAB 5: MILESTONES (UK RED BOOK) ================= -->
+  <div id="tab-milestones" class="tab-page" style="display:none;">
+    <div class="section-header">
+      <div class="sh-icon">🌟</div>
+      <div>
+        <div class="sh-title" data-i18n="milestones_title">UK Red Book Milestones</div>
+        <div class="sh-sub" data-i18n="milestones_sub">Growth album & 28 NHS milestones</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span data-i18n="monthly_album">MONTHLY GROWTH ALBUM (EVERY 12TH)</span>
+        <span style="font-size:12px; color:var(--primary); font-weight:700;">12M</span>
+      </div>
+      <div class="monthly-album-grid" id="monthlyAlbumStrip"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span data-i18n="dev_checklist">UK RED BOOK DEVELOPMENTAL CHECKLIST</span>
+        <span id="milestoneProgressLabel" style="font-size:12.5px; color:var(--accent-green); font-weight:700;">0 of 28</span>
+      </div>
+      <div style="height:8px; background:var(--card-sub); border-radius:8px; margin:10px 0 16px; overflow:hidden;">
+        <div id="milestoneProgressBar" style="height:100%; width:0%; background:var(--accent-green); border-radius:8px; transition:width 0.3s ease;"></div>
+      </div>
+      <div id="milestonesListContainer"></div>
+    </div>
+  </div>
+
+  <!-- ================= TAB 6: MEMORIES ================= -->
+  <div id="tab-memories" class="tab-page" style="display:none;">
+    <div class="section-header">
+      <div class="sh-icon">📸</div>
+      <div>
+        <div class="sh-title" data-i18n="memories_title">Memories</div>
+        <div class="sh-sub" data-i18n="memories_sub">Capture today's precious moments</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span id="memoriesDateTitle" data-i18n="todays_memories">TODAY'S MEMORIES</span>
+        <button class="btn btn-primary" style="flex:none; padding:8px 14px; font-size:13px;" onclick="openMemoryUpload()">📷 + Photo</button>
+      </div>
+      <div id="memoriesGrid"></div>
+    </div>
+    <input type="file" id="memoryPhotoInput" accept="image/*" style="display:none;" onchange="handleMemoryPhotoSelected(event)">
+  </div>
+
+  <!-- ================= TAB 7: REMINDERS & LOCKSCREEN PUSH SETUP ================= -->
+  <div id="tab-reminders" class="tab-page" style="display:none;">
+    <div class="section-header">
+      <div class="sh-icon">🔔</div>
+      <div>
+        <div class="sh-title" data-i18n="reminders_title">Lockscreen Push & Alerts</div>
+        <div class="sh-sub" data-i18n="reminders_sub">iOS & Android lockscreen notifications</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>📲 IOS & ANDROID PUSH SETUP</span>
+        <span id="pushPermBadge" class="push-status-pill">Checking...</span>
+      </div>
+      <p style="font-size:13px; color:var(--text-muted); line-height:1.5; margin-bottom:14px;">
+        • <b>iPhone (iOS 16.4+):</b> Tap Safari <b>Share → Add to Home Screen</b>, open from Home Screen, then tap <b>Enable Lockscreen Alerts</b> below.<br>
+        • <b>Android (Chrome):</b> Tap <b>Enable Lockscreen Alerts</b> below to allow lockscreen banners & vibration.
+      </p>
+      <div class="btn-row" style="margin-bottom:10px;">
+        <button class="btn btn-primary" style="font-size:13.5px; padding:13px;" onclick="requestLockscreenPushPermission()">🔔 Enable Lockscreen Alerts</button>
+        <button class="btn btn-purple" style="font-size:13.5px; padding:13px;" onclick="triggerTestLockscreenNotification()">📲 Test Push (5s)</button>
+      </div>
+      <div id="pushTestHint" style="font-size:12px; color:var(--accent-green); text-align:center; display:none; margin-top:6px;">
+        ⏳ Lock your phone screen now! Test notification arriving in 5 seconds...
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span data-i18n="reminders_header">REMINDERS & NUDGES</span>
+        <button class="btn btn-secondary" style="flex:none; padding:5px 12px; font-size:12px;" id="pauseAllBtn" onclick="togglePauseAllReminders()">⏸️ Pause All</button>
+      </div>
+
+      <div class="reminder-item-card">
+        <div class="reminder-item-left">
+          <span class="reminder-item-icon">🍼</span>
+          <div>
+            <div class="reminder-item-title" data-i18n="rem_feed_title">2-Hour Feeding Lockscreen Alert</div>
+            <div class="reminder-item-sub" id="remindFeedSubLabel">Chime & push when 2h feed timer expires</div>
+          </div>
+        </div>
+        <label class="ios-switch">
+          <input type="checkbox" id="remind_feed" checked onchange="saveReminderState('remind_feed', this.checked)">
+          <span class="ios-slider"></span>
+        </label>
+      </div>
+      
+      <div class="reminder-item-card">
+        <div class="reminder-item-left">
+          <span class="reminder-item-icon">💊</span>
+          <div>
+            <div class="reminder-item-title">Medication Reminder</div>
+            <div class="reminder-item-sub">Alert when the next logged dose is due</div>
+          </div>
+        </div>
+        <label class="ios-switch">
+          <input type="checkbox" id="remind_med" checked onchange="saveReminderState('remind_med', this.checked)">
+          <span class="ios-slider"></span>
+        </label>
+      </div>
+
+      <div class="reminder-item-card">
+        <div class="reminder-item-left">
+          <span class="reminder-item-icon">💧</span>
+          <div>
+            <div class="reminder-item-title" data-i18n="rem_diaper_title">Nappy / Diaper Changes</div>
+            <div class="reminder-item-sub">Check hydration every 2.5 hours</div>
+          </div>
+        </div>
+        <label class="ios-switch">
+          <input type="checkbox" id="remind_diaper" checked onchange="saveReminderState('remind_diaper', this.checked)">
+          <span class="ios-slider"></span>
+        </label>
+      </div>
+
+      <div class="reminder-item-card">
+        <div class="reminder-item-left">
+          <span class="reminder-item-icon">☀️</span>
+          <div>
+            <div class="reminder-item-title" data-i18n="rem_wake_title">Wake Window Alert</div>
+            <div class="reminder-item-sub">Lockscreen alert when awake over 90m</div>
+          </div>
+        </div>
+        <label class="ios-switch">
+          <input type="checkbox" id="remind_wake" checked onchange="saveReminderState('remind_wake', this.checked)">
+          <span class="ios-slider"></span>
+        </label>
+      </div>
+
+      <div class="reminder-item-card">
+        <div class="reminder-item-left">
+          <span class="reminder-item-icon">🎂</span>
+          <div>
+            <div class="reminder-item-title" data-i18n="rem_milestone_title">Monthly 12th Milestone Alert</div>
+            <div class="reminder-item-sub">Notify 1 day before (11th) and on the 12th</div>
+          </div>
+        </div>
+        <label class="ios-switch">
+          <input type="checkbox" id="remind_milestone" checked onchange="saveReminderState('remind_milestone', this.checked)">
+          <span class="ios-slider"></span>
+        </label>
+      </div>
+
+      <div class="reminder-item-card">
+        <div class="reminder-item-left">
+          <span class="reminder-item-icon">💉</span>
+          <div>
+            <div class="reminder-item-title" data-i18n="rem_vaccine_title">Vaccine & Appointment Alerts</div>
+            <div class="reminder-item-sub">Remind 1 day before clinic visit</div>
+          </div>
+        </div>
+        <label class="ios-switch">
+          <input type="checkbox" id="remind_vaccine" checked onchange="saveReminderState('remind_vaccine', this.checked)">
+          <span class="ios-slider"></span>
+        </label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= BOTTOM NAVIGATION BAR ================= -->
+<div class="bottom-tab-bar">
+  <div class="tab-item active" id="tabbtn-today" onclick="switchTab('today', this)">
+    <div class="tab-icon">🏠</div>
+    <div data-i18n="nav_today">Today</div>
+  </div>
+  <div class="tab-item" id="tabbtn-calendar" onclick="switchTab('calendar', this)">
+    <div class="tab-icon">📅</div>
+    <div data-i18n="nav_calendar">Calendar</div>
+  </div>
+  <div class="tab-item" id="tabbtn-reports" onclick="switchTab('reports', this)">
+    <div class="tab-icon">📊</div>
+    <div data-i18n="nav_insights">Insights</div>
+  </div>
+  <div class="tab-item" id="tabbtn-formula" onclick="switchTab('formula', this)">
+    <div class="tab-icon">💷</div>
+    <div data-i18n="nav_formula">Formula</div>
+  </div>
+  <div class="tab-item" id="tabbtn-milestones" onclick="switchTab('milestones', this)">
+    <div class="tab-icon">🌟</div>
+    <div data-i18n="nav_milestones">Red Book</div>
+  </div>
+  <div class="tab-item" id="tabbtn-memories" onclick="switchTab('memories', this)">
+    <div class="tab-icon">📸</div>
+    <div data-i18n="nav_memories">Photos</div>
+  </div>
+  <div class="tab-item" id="tabbtn-reminders" onclick="switchTab('reminders', this)">
+    <div class="tab-icon">🔔</div>
+    <div data-i18n="nav_reminders">Alerts</div>
+  </div>
+</div>
+
+<!-- ================= FULLSCREEN LIGHTBOX ================= -->
+<div id="lightboxModal" class="lightbox-modal" onclick="if(event.target===this) closeLightbox()">
+  <div class="lightbox-close" onclick="closeLightbox()">✕</div>
+  <img id="lightboxImg" class="lightbox-img" src="" alt="Full Size">
+  <div id="lightboxCaption" class="lightbox-caption">Kayla</div>
+</div>
+
+<!-- ================= MODALS ================= -->
+
+<!-- Modal: Bottle Feeding -->
+<div class="modal-backdrop" id="bottleModal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <span data-i18n="modal_bottle_title">🍼 Log Bottle Feed</span>
+      <button class="close-btn" onclick="closeModals()">✕</button>
+    </div>
+
+    <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:8px;" data-i18n="select_formula">MOST CONSUMED INFANT FORMULAS & MILK</div>
+    <div class="chips-group" id="formulaBrandChips">
+      <div class="chip active" onclick="selectFormulaBrand(this, 'Aptamil 1 First Milk')">🍼 Aptamil 1 First</div>
+      <div class="chip" onclick="selectFormulaBrand(this, 'Aptamil Advance')">🍼 Aptamil Advance</div>
+      <div class="chip" onclick="selectFormulaBrand(this, 'Kendamil Classic')">🌿 Kendamil Classic</div>
+      <div class="chip" onclick="selectFormulaBrand(this, 'Kendamil Organic')">🌿 Kendamil Organic</div>
+      <div class="chip" onclick="selectFormulaBrand(this, 'SMA Pro First Milk')">⭐ SMA Pro First</div>
+      <div class="chip" onclick="selectFormulaBrand(this, 'Cow & Gate 1 First')">🐄 Cow & Gate 1</div>
+      <div class="chip" onclick="selectFormulaBrand(this, 'HIPP Organic Combiotic')">🍃 HIPP Organic</div>
+      <div class="chip" onclick="selectFormulaBrand(this, 'Aptamil Comfort / Pepti')">🩺 Aptamil Comfort</div>
+      <div class="chip" onclick="selectFormulaBrand(this, 'Breast Milk')">🤱 Breast Milk</div>
+      <div class="chip" onclick="selectFormulaBrand(this, 'Cooled Boiled Water')">💧 Water</div>
+    </div>
+
+    <div class="formula-guide-box" id="formulaGuideBox" style="background:var(--card-sub); border-radius:16px; padding:14px; margin:10px 0; border:1px solid var(--primary-border);">
+      <div style="display:flex; justify-content:space-between; align-items:center; font-weight:700; font-size:13px; color:var(--primary); margin-bottom:6px;">
+        <span id="guideTitle" class="single-line-fit">Aptamil 1 First Milk Guide (Auto-calculates & Clickable)</span>
+      </div>
+      <div class="guide-stepper-grid">
+        <div class="guide-metric-card">
+          <div class="guide-stepper-row">
+            <button type="button" class="stepper-mini-btn" onclick="adjustBottleScoops(-1)">−</button>
+            <b id="guideScoops" style="font-size:16px;">6</b>
+            <button type="button" class="stepper-mini-btn" onclick="adjustBottleScoops(1)">+</button>
+          </div>
+          <div style="font-size:11px; color:var(--text-muted);" data-i18n="scoops_label">Scoops (Tap ±)</div>
+        </div>
+        <div class="guide-metric-card">
+          <div class="guide-stepper-row">
+            <button type="button" class="stepper-mini-btn" onclick="setVol(Math.max(30, parseInt(document.getElementById('volVal').innerText)-30))">−</button>
+            <b id="guideWater" style="font-size:15px;">180ml</b>
+            <button type="button" class="stepper-mini-btn" onclick="setVol(Math.min(300, parseInt(document.getElementById('volVal').innerText)+30))">+</button>
+          </div>
+          <div style="font-size:11px; color:var(--text-muted);" data-i18n="water_label">Water (ml)</div>
+        </div>
+        <div class="guide-metric-card">
+          <div class="guide-stepper-row">
+            <button type="button" class="stepper-mini-btn" onclick="adjustBottleFeedsPerDay(-1)">−</button>
+            <b id="guideFeeds" style="font-size:16px;">5</b>
+            <button type="button" class="stepper-mini-btn" onclick="adjustBottleFeedsPerDay(1)">+</button>
+          </div>
+          <div style="font-size:11px; color:var(--text-muted);" data-i18n="feeds_24h_label">Feeds/24h (Tap ±)</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="font-size:30px; font-weight:800; color:var(--primary); text-align:center;"><span id="volVal">180</span> ml</div>
+    <input type="range" id="volRange" min="30" max="270" step="10" value="180" oninput="setVol(this.value)">
+    <div class="chips-group" id="volPresetChips" style="justify-content:center;">
+      <div class="chip" onclick="setVol(60, this)">60ml</div>
+      <div class="chip" onclick="setVol(90, this)">90ml</div>
+      <div class="chip" onclick="setVol(120, this)">120ml</div>
+      <div class="chip" onclick="setVol(150, this)">150ml</div>
+      <div class="chip active" onclick="setVol(180, this)">180ml</div>
+      <div class="chip" onclick="setVol(210, this)">210ml</div>
+      <div class="chip" onclick="setVol(240, this)">240ml</div>
+    </div>
+
+    <label style="font-size:12px; font-weight:700; color:var(--text-muted);">NOTES</label>
+    <textarea id="bottleNotes" rows="2" placeholder="e.g. Drank full bottle, burped well..."></textarea>
+
+    <div style="background:var(--card-sub); padding:12px; border-radius:14px; margin:12px 0 16px;">
+      <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:6px;">TIME FEED OCCURRED</div>
+      <input type="datetime-local" id="bottleTime">
+    </div>
+    <button class="btn btn-primary" style="width:100%;" onclick="saveBottle()">Save Bottle Feed</button>
+  </div>
+</div>
+
+<!-- Modal: Formula Purchase -->
+<div class="modal-backdrop" id="formulaPurchaseModal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <span id="formulaModalHeader">💷 Log Formula Purchase</span>
+      <button class="close-btn" onclick="closeModals()">✕</button>
+    </div>
+    <input type="hidden" id="editFormulaPurchaseId">
+
+    <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:8px;">FORMULA BRAND</div>
+    <div class="chips-group" id="purchaseBrandChips">
+      <div class="chip active" onclick="selectPurchaseBrand(this, 'Aptamil 1 First Milk')">Aptamil 1</div>
+      <div class="chip" onclick="selectPurchaseBrand(this, 'Aptamil Advance')">Aptamil Advance</div>
+      <div class="chip" onclick="selectPurchaseBrand(this, 'Kendamil Classic')">Kendamil Classic</div>
+      <div class="chip" onclick="selectPurchaseBrand(this, 'Kendamil Organic')">Kendamil Organic</div>
+      <div class="chip" onclick="selectPurchaseBrand(this, 'SMA Pro First Milk')">SMA Pro</div>
+      <div class="chip" onclick="selectPurchaseBrand(this, 'Cow & Gate 1')">Cow & Gate 1</div>
+      <div class="chip" onclick="selectPurchaseBrand(this, 'HIPP Organic')">HIPP Organic</div>
+    </div>
+
+    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:12px;">
+      <div>
+        <label style="font-size:12px; font-weight:700; color:var(--text-muted);">PRICE PER TIN (£)</label>
+        <input type="number" step="0.01" id="formulaPriceInput" placeholder="e.g. 14.50" value="14.50">
+      </div>
+      <div>
+        <label style="font-size:12px; font-weight:700; color:var(--text-muted);">NUMBER OF TINS</label>
+        <input type="number" step="1" min="1" id="formulaQtyInput" value="1">
+      </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:12px;">
+      <div>
+        <label style="font-size:12px; font-weight:700; color:var(--text-muted);">TIN SIZE (g)</label>
+        <input type="text" id="formulaSizeInput" value="800g" placeholder="800g / 900g">
+      </div>
+      <div>
+        <label style="font-size:12px; font-weight:700; color:var(--text-muted);">DATE BOUGHT</label>
+        <input type="date" id="formulaDateBoughtInput">
+      </div>
+    </div>
+
+    <label style="font-size:12px; font-weight:700; color:var(--text-muted);">STORE / NOTES</label>
+    <input type="text" id="formulaStoreNotesInput" placeholder="e.g. Boots, Tesco, Sainsbury's, Asda..." style="margin-bottom:16px;">
+
+    <button class="btn btn-primary" style="width:100%;" onclick="saveFormulaPurchase()">Save Formula Purchase</button>
+  </div>
+</div>
+
+<!-- Modal: Sleep & Nap -->
+<div class="modal-backdrop" id="sleepModal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <span>🌙 Sleep / Nap Tracker</span>
+      <button class="close-btn" onclick="closeModals()">✕</button>
+    </div>
+
+    <div id="sleepLivePanel">
+      <div id="sleepStatusLine" style="text-align:center; font-size:13px; font-weight:700; color:var(--text-muted);">Baby is awake</div>
+      <div class="sleep-timer-pill-box" id="sleepTimer">00:00</div>
+
+      <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:6px;">SLEEP START (DATE & TIME)</div>
+      <input type="datetime-local" id="sleepStartInput" style="margin-bottom:10px;" oninput="sleepStartEdited=true">
+      <button class="btn btn-secondary" style="width:100%; padding:10px; font-size:13px; margin-bottom:12px; display:none;" id="updateSleepStartBtn" onclick="updateSleepStartTime()">💾 Update Sleep Start Time</button>
+
+      <div id="wakeTimeWrap" style="display:none;">
+        <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:6px;">WAKE UP (DATE & TIME)</div>
+        <input type="datetime-local" id="sleepWakeInput" style="margin-bottom:12px;">
+      </div>
+
+      <div id="napPresets" style="margin-bottom:12px;">
+        <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:8px;">QUICK LOG A FINISHED NAP</div>
+        <div class="chips-group">
+          <div class="chip" onclick="logQuickNap(30)">30m</div>
+          <div class="chip" onclick="logQuickNap(45)">45m</div>
+          <div class="chip" onclick="logQuickNap(60)">1h</div>
+          <div class="chip" onclick="logQuickNap(90)">1h 30m</div>
+          <div class="chip" onclick="logQuickNap(120)">2h</div>
+        </div>
+      </div>
+
+      <label style="font-size:12px; font-weight:700; color:var(--text-muted);">SLEEP NOTES</label>
+      <textarea id="sleepLiveNotes" rows="2" placeholder="e.g. White noise on, sleeping sack..."></textarea>
+      <button class="btn btn-purple" style="width:100%; margin-top:14px;" id="napToggleBtn" onclick="toggleNapLive()">Start Nap 🌙</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Care Log Chooser -->
+<div class="modal-backdrop" id="careLogChooserModal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <span id="careChooserDateHeader">Add Care Log</span>
+      <button class="close-btn" onclick="closeModals()">✕</button>
+    </div>
+    <div class="action-grid" style="grid-template-columns: repeat(4, 1fr); gap:12px;">
+      <div class="action-btn" onclick="openCareSubModal('bottleModal')" title="Bottle"><span class="icon-tile">🍼</span></div>
+      <div class="action-btn" onclick="openCareSubModal('foodModal')" title="Solids"><span class="icon-tile">🥣</span></div>
+      <div class="action-btn" onclick="openCareSubModal('diaperModal')" title="Diaper"><span class="icon-tile">👶</span></div>
+      <div class="action-btn" onclick="openCareSubModal('pumpModal')" title="Mother Feeding / Pump"><span class="icon-tile">🤱</span></div>
+      <div class="action-btn" onclick="openCareSubModal('sleepModal')" title="Sleep"><span class="icon-tile">🌙</span></div>
+      <div class="action-btn" onclick="openCareSubModal('bathModal')" title="Bath"><span class="icon-tile">🛁</span></div>
+      <div class="action-btn" onclick="openCareSubModal('growthModal')" title="Growth"><span class="icon-tile">📏</span></div>
+      <div class="action-btn" onclick="openCareSubModal('exerciseModal')" title="Exercise"><span class="icon-tile">🤸</span></div>
+      <div class="action-btn" onclick="openCareSubModal('vaccineModal')" title="Vaccine"><span class="icon-tile">💉</span></div>
+      <div class="action-btn" onclick="openCareSubModal('medModal')" title="Meds"><span class="icon-tile">💊</span></div>
+      <div class="action-btn" onclick="openCareSubModal('tempModal')" title="Temp"><span class="icon-tile">🌡️</span></div>
+      <div class="action-btn" onclick="openCareSubModal('moodModal')" title="Mood"><span class="icon-tile">😊</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Share Summary Range Chooser -->
+<div class="modal-backdrop" id="shareSummaryModal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <span>📤 Share Summary</span>
+      <button class="close-btn" onclick="closeModals()">✕</button>
+    </div>
+    <div class="chips-group">
+      <div class="chip active" onclick="shareSummaryRange('today')">📅 Today</div>
+      <div class="chip" onclick="shareSummaryRange('week')">🗓️ Last 7 Days</div>
+      <div class="chip" onclick="shareSummaryRange('month')">📆 This Month</div>
+      <div class="chip" onclick="shareSummaryRange('year')">🎂 This Year</div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Diaper Tracker -->
+<div class="modal-backdrop" id="diaperModal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <span>👶 Add Diaper / Nappy</span>
+      <button class="close-btn" onclick="closeModals()">✕</button>
+    </div>
+    <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:8px;">DIAPER TYPE</div>
+    <div class="chips-group" id="diaperMainType">
+      <div class="chip active" onclick="selectDiaperKind(this, 'Pee')">💧 Pee</div>
+      <div class="chip" onclick="selectDiaperKind(this, 'Poo')">💩 Poo</div>
+      <div class="chip" onclick="selectDiaperKind(this, 'Mixed')">💧💩 Mixed</div>
+      <div class="chip" onclick="selectDiaperKind(this, 'Dry')">✨ Dry</div>
+    </div>
+    <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:8px;">AMOUNT</div>
+    <div class="chips-group" id="diaperAmountChips">
+      <div class="chip active" onclick="selectDiaperSize(this, 'Little')">Little</div>
+      <div class="chip" onclick="selectDiaperSize(this, 'Medium')">Medium</div>
+      <div class="chip" onclick="selectDiaperSize(this, 'Large')">Large</div>
+    </div>
+    <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:8px;">CONSISTENCY</div>
+    <div class="chips-group" id="diaperTextureChips">
+      <div class="chip active" onclick="selectDiaperTexture(this, 'Normal / Seedy')">Normal / Seedy</div>
+      <div class="chip" onclick="selectDiaperTexture(this, 'Soft / Loose')">Soft / Loose</div>
+      <div class="chip" onclick="selectDiaperTexture(this, 'Watery')">Watery</div>
+      <div class="chip" onclick="selectDiaperTexture(this, 'Hard')">Hard</div>
+    </div>
+    <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:8px;">STOOL COLOR</div>
+    <div class="color-swatch-group">
+      <div class="color-swatch active" style="background:#F4C430;" onclick="selectColorSwatch(this, 'Mustard Yellow')"></div>
+      <div class="color-swatch" style="background:#8B5A2B;" onclick="selectColorSwatch(this, 'Tan Brown')"></div>
+      <div class="color-swatch" style="background:#1C1C1E;" onclick="selectColorSwatch(this, 'Dark')"></div>
+      <div class="color-swatch" style="background:#2E7D32;" onclick="selectColorSwatch(this, 'Green')"></div>
+      <div class="color-swatch" style="background:#D32F2F;" onclick="selectColorSwatch(this, 'Red Alert')"></div>
+      <div class="color-swatch" style="background:#ECEFF1;" onclick="selectColorSwatch(this, 'Pale')"></div>
+    </div>
+    <div class="chips-group">
+      <div class="chip active" id="creamNo" onclick="toggleCream(false)">No Cream</div>
+      <div class="chip" id="creamYes" onclick="toggleCream(true)">🧴 Barrier Cream</div>
+    </div>
+    <textarea id="diaperNotes" rows="2" placeholder="Notes..."></textarea>
+    <div style="background:var(--card-sub); padding:12px; border-radius:14px; margin:12px 0 16px;">
+      <input type="datetime-local" id="diaperTime">
+    </div>
+    <button class="btn btn-primary" style="width:100%;" onclick="saveDiaper()">Save Diaper</button>
+  </div>
+</div>
+
+<!-- Modal: Gemini AI Assistant -->
+<div class="modal-backdrop" id="geminiAiModal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <span>✨ Gemini AI Pediatric Assistant</span>
+      <button class="close-btn" onclick="closeModals()">✕</button>
+    </div>
+    <div style="background:var(--card-sub); border:1px solid var(--border); border-radius:16px; padding:14px; margin-bottom:14px;">
+      <div style="font-size:12px; font-weight:700; color:var(--primary); margin-bottom:6px;">GEMINI API KEY (PRIVATE LOCAL STORAGE)</div>
+      <input type="password" id="geminiApiKeyInput" placeholder="Paste Google AI Studio API Key" onchange="saveGeminiApiKey(this.value)">
+    </div>
+    <div class="chips-group">
+      <div class="chip" onclick="askAiPreSet('Is waking every 2 hours for formula normal at 12 weeks?')">🍼 2h Feed Waking</div>
+      <div class="chip" onclick="askAiPreSet('Why does my baby wake after 30 minutes of napping?')">🌙 30m Naps</div>
+      <div class="chip" onclick="askAiPreSet('Best UK Red Book tummy time exercises for 3 months?')">🤸 Tummy Time</div>
+    </div>
+    <textarea id="aiPromptInput" rows="3" placeholder="Ask any question about sleep, formula, or milestones..."></textarea>
+    <button class="btn btn-purple" style="width:100%; margin:12px 0;" onclick="submitGeminiQuery()">Ask Gemini AI ✨</button>
+    <div id="aiResponseBox" style="background:var(--card-sub); border-radius:16px; padding:14px; font-size:13.5px; line-height:1.55; display:none; max-height:220px; overflow-y:auto;"></div>
+  </div>
+</div>
+
+<!-- Modal: Vaccine & Appointments -->
+<div class="modal-backdrop" id="vaccineModal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <span>💉 Vaccines & Appointments</span>
+      <button class="close-btn" onclick="closeModals()">✕</button>
+    </div>
+    <div class="chips-group">
+      <div class="chip" onclick="selectVaccinePreset('8-Week Vaccines: 6-in-1, Rotavirus, MenB')">8 Weeks</div>
+      <div class="chip active" onclick="selectVaccinePreset('12-Week Vaccines: 6-in-1, PCV Pneumococcal')">12 Weeks</div>
+      <div class="chip" onclick="selectVaccinePreset('16-Week Vaccines: 6-in-1, MenB')">16 Weeks</div>
+      <div class="chip" onclick="selectVaccinePreset('1-Year Vaccines: Hib/MenC, MMR, MenB, PCV')">1 Year</div>
+      <div class="chip" onclick="selectVaccinePreset('Health Visitor / GP Checkup')">🏥 Checkup</div>
+    </div>
+    <input type="text" id="vaccineTitleInput" value="12-Week Vaccines: 6-in-1, PCV Pneumococcal" style="margin-bottom:12px;">
+    <div class="chips-group">
+      <div class="chip active" onclick="setVaccineStatus('Upcoming Appointment', this)">📅 Upcoming</div>
+      <div class="chip" onclick="setVaccineStatus('Completed / Given', this)">✅ Completed</div>
+    </div>
+    <input type="datetime-local" id="vaccineTimeInput" style="margin-bottom:12px;">
+    <textarea id="vaccineNotes" rows="2" placeholder="Clinic notes..."></textarea>
+    <button class="btn btn-primary" style="width:100%; margin-top:14px;" onclick="saveVaccineAppointment()">Save Vaccine / Appointment</button>
+  </div>
+</div>
+
+<!-- Modal: Baby Exercise & Play -->
+<div class="modal-backdrop" id="exerciseModal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <span>🤸 Baby Exercise & Play</span>
+      <button class="close-btn" onclick="closeModals()">✕</button>
+    </div>
+    <div class="chips-group">
+      <div class="chip active" onclick="selectExerciseType('Tummy Time 🐢', this)">🐢 Tummy Time</div>
+      <div class="chip" onclick="selectExerciseType('Bicycle Legs 🚲', this)">🚲 Bicycle Legs</div>
+      <div class="chip" onclick="selectExerciseType('Rolling Practice 🔄', this)">🔄 Rolling</div>
+      <div class="chip" onclick="selectExerciseType('Visual Tracking 👀', this)">👀 Tracking</div>
+    </div>
+    <div class="chips-group">
+      <div class="chip" onclick="setExerciseMins(3, this)">3m</div>
+      <div class="chip active" onclick="setExerciseMins(5, this)">5m</div>
+      <div class="chip" onclick="setExerciseMins(10, this)">10m</div>
+      <div class="chip" onclick="setExerciseMins(15, this)">15m</div>
+    </div>
+    <textarea id="exerciseNotes" rows="2" placeholder="Notes..."></textarea>
+    <input type="datetime-local" id="exerciseTime" style="margin:12px 0;">
+    <button class="btn btn-primary" style="width:100%;" onclick="saveExerciseLog()">Save Exercise</button>
+  </div>
+</div>
+
+<!-- Modal: Solids (Food) -->
+<div class="modal-backdrop" id="foodModal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <span>🥣 Solid Food</span>
+      <button class="close-btn" onclick="closeModals()">✕</button>
+    </div>
+    <input type="text" id="foodItem" placeholder="e.g. Baby rice, Sweet potato puree" style="margin-bottom:12px;">
+    <div class="chips-group">
+      <div class="chip active" onclick="setReact(this, 'Loved it 😋')">😋 Loved</div>
+      <div class="chip" onclick="setReact(this, 'Neutral 😐')">😐 Okay</div>
+      <div class="chip" onclick="setReact(this, 'Disliked 😝')">😝 Disliked</div>
+    </div>
+    <textarea id="foodNotes" rows="2" placeholder="Notes..."></textarea>
+    <button class="btn btn-primary" style="width:100%; margin-top:14px;" onclick="saveFood()">Save Food</button>
+  </div>
+</div>
+
+<!-- Modal: Growth -->
+<div class="modal-backdrop" id="growthModal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <span>📏 Log Growth</span>
+      <button class="close-btn" onclick="closeModals()">✕</button>
+    </div>
+    <input type="number" step="0.01" id="growthWeightInput" placeholder="Weight (kg) e.g. 5.8" style="margin-bottom:12px;">
+    <input type="number" step="0.1" id="growthLengthInput" placeholder="Length (cm) e.g. 59.0" style="margin-bottom:12px;">
+    <textarea id="growthNotes" rows="2" placeholder="Red Book weigh-in notes..."></textarea>
+    <button class="btn btn-primary" style="width:100%; margin-top:14px;" onclick="saveGrowthMeasurement()">Save Growth</button>
+  </div>
+</div>
+
+<!-- Modal: Medication (WITH REMINDER) -->
+<div class="modal-backdrop" id="medModal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <span>💊 Medication & Drops</span>
+      <button class="close-btn" onclick="closeModals()">✕</button>
+    </div>
+    <input type="text" id="medName" placeholder="e.g. Calpol 2.5ml, Vitamin D, Infacol" style="margin-bottom:12px;">
+    <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:8px;">REMIND ME FOR NEXT DOSE IN:</div>
+    <select id="medRemindSelect" style="margin-bottom:12px;">
+      <option value="0">No reminder needed</option>
+      <option value="2">2 Hours</option>
+      <option value="4">4 Hours (e.g. Calpol dose 2)</option>
+      <option value="6">6 Hours</option>
+      <option value="8">8 Hours</option>
+    </select>
+    <textarea id="medNotes" rows="2" placeholder="Notes (e.g. baby took Calpol at 13:25)..."></textarea>
+    <button class="btn btn-primary" style="width:100%; margin-top:14px;" onclick="saveMedLog()">Save Medication & Set Alert</button>
+  </div>
+</div>
+
+<!-- Modal: Bath -->
+<div class="modal-backdrop" id="bathModal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <span>🛁 Bath Time</span>
+      <button class="close-btn" onclick="closeModals()">✕</button>
+    </div>
+    <input type="datetime-local" id="bathTime" style="margin-bottom:12px;">
+    <div class="chips-group">
+      <div class="chip active" onclick="selectBathType('Tub Bath', this)">🛁 Tub Bath</div>
+      <div class="chip" onclick="selectBathType('Sponge Bath', this)">🧽 Sponge Bath</div>
+      <div class="chip" onclick="selectBathType('Top & Tail', this)">💧 Top & Tail</div>
+    </div>
+    <textarea id="bathNotes" rows="2" placeholder="Notes..."></textarea>
+    <button class="btn btn-primary" style="width:100%; margin-top:14px;" onclick="saveBathLog()">Save Bath</button>
+  </div>
+</div>
+
+<!-- Modal: Mother Feeding / Pumping -->
+<div class="modal-backdrop" id="pumpModal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <span>🤱 Mother Feeding / Pumping</span>
+      <button class="close-btn" onclick="closeModals()">✕</button>
+    </div>
+    <input type="datetime-local" id="pumpTime" style="margin-bottom:12px;">
+    <div class="chips-group">
+      <div class="chip active" onclick="selectPumpSide('Both', this)">Both Sides</div>
+      <div class="chip" onclick="selectPumpSide('Left', this)">Left Side</div>
+      <div class="chip" onclick="selectPumpSide('Right', this)">Right Side</div>
+    </div>
+    <input type="number" id="pumpAmount" placeholder="Amount (ml) or duration (mins)" style="margin-bottom:12px;">
+    <textarea id="pumpNotes" rows="2" placeholder="Notes..."></textarea>
+    <button class="btn btn-primary" style="width:100%; margin-top:14px;" onclick="savePumpLog()">Save Session</button>
+  </div>
+</div>
+
+<!-- Modal: Temperature -->
+<div class="modal-backdrop" id="tempModal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <span>🌡️ Temperature</span>
+      <button class="close-btn" onclick="closeModals()">✕</button>
+    </div>
+    <input type="datetime-local" id="tempTime" style="margin-bottom:12px;">
+    <input type="number" step="0.1" id="tempValue" placeholder="e.g. 36.8 (°C)" style="margin-bottom:12px;">
+    <div class="chips-group">
+      <div class="chip active" onclick="selectTempSite('Armpit', this)">Armpit</div>
+      <div class="chip" onclick="selectTempSite('Ear', this)">Ear</div>
+      <div class="chip" onclick="selectTempSite('Forehead', this)">Forehead</div>
+    </div>
+    <textarea id="tempNotes" rows="2" placeholder="Notes..."></textarea>
+    <button class="btn btn-primary" style="width:100%; margin-top:14px;" onclick="saveTempLog()">Save Temperature</button>
+  </div>
+</div>
+
+<!-- Modal: Mood -->
+<div class="modal-backdrop" id="moodModal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <span>😊 Mood</span>
+      <button class="close-btn" onclick="closeModals()">✕</button>
+    </div>
+    <input type="datetime-local" id="moodTime" style="margin-bottom:12px;">
+    <div class="chips-group">
+      <div class="chip active" onclick="selectMood('😄 Happy', this)">😄 Happy</div>
+      <div class="chip" onclick="selectMood('😌 Calm', this)">😌 Calm</div>
+      <div class="chip" onclick="selectMood('😣 Fussy', this)">😣 Fussy</div>
+      <div class="chip" onclick="selectMood('😭 Crying', this)">😭 Crying</div>
+      <div class="chip" onclick="selectMood('😴 Sleepy', this)">😴 Sleepy</div>
+    </div>
+    <textarea id="moodNotes" rows="2" placeholder="Notes..."></textarea>
+    <button class="btn btn-primary" style="width:100%; margin-top:14px;" onclick="saveMoodLog()">Save Mood</button>
+  </div>
+</div>
+
+<!-- Modal: Parent Settings (With Data Reset) -->
+<div class="modal-backdrop" id="parentSettingsModal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <span data-i18n="settings_title">⚙️ Baby Name & Parent Settings</span>
+      <button class="close-btn" onclick="closeModals()">✕</button>
+    </div>
+    <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:8px;" data-i18n="label_baby_name">BABY'S NAME (SHARED WHEN APP IS SHARED)</div>
+    <div style="display:flex; gap:10px; margin-bottom:16px;">
+      <input type="text" id="settingBabyName" placeholder="Enter baby's name" oninput="previewBabyName(this.value)">
+      <button class="btn btn-primary" style="flex:none; padding:0 20px;" onclick="updateBabyName(document.getElementById('settingBabyName').value)">Save</button>
+    </div>
+
+    <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:8px;" data-i18n="label_who_logging">WHO IS LOGGING ON THIS PHONE?</div>
+    <div class="chips-group" style="margin-bottom:16px;">
+      <div class="chip" id="chipRoleDad" onclick="selectRole('Dad')">🧔 Dad</div>
+      <div class="chip" id="chipRoleMom" onclick="selectRole('Mom')">👩 Mom</div>
+      <div class="chip" id="chipRoleCaregiver" onclick="selectRole('Caregiver')">👵 Caregiver</div>
+    </div>
+
+    <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:8px;" data-i18n="label_feed_interval">FEEDING INTERVAL (INCLUDES EVERY 2 HOURS)</div>
+    <select id="settingFeedInterval" onchange="updateFeedInterval(this.value)" style="margin-bottom:16px;">
+      <option value="1.5">Every 1.5 hours</option>
+      <option value="2">Every 2 hours (Frequent / Wakes 2h)</option>
+      <option value="2.5">Every 2.5 hours</option>
+      <option value="3">Every 3 hours (Standard)</option>
+      <option value="3.5">Every 3.5 hours</option>
+      <option value="4">Every 4 hours</option>
+    </select>
+
+    <button class="btn btn-secondary" style="width:100%; margin-bottom:14px;" onclick="document.getElementById('photoInput').click()">
+      📷 Upload / Change Baby's Photo
+    </button>
+    
+    <!-- Reset Button -->
+    <button class="btn btn-danger" style="width:100%; margin-bottom:14px; background:var(--danger);" onclick="resetAppSettings()">
+      ⚠️ Reset App Settings on this Device
+    </button>
+
+    <button class="btn btn-primary" style="width:100%;" onclick="closeModals()">Done</button>
+  </div>
+</div>
+
+<!-- Modal: Edit Entry -->
+<div class="modal-backdrop" id="editEntryModal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <span>✏️ Modify Entry</span>
+      <button class="close-btn" onclick="closeModals()">✕</button>
+    </div>
+    <input type="hidden" id="editEntryId">
+    <input type="text" id="editEntryTitle" style="margin-bottom:12px;" placeholder="Title">
+    <input type="text" id="editEntryDetail" style="margin-bottom:12px;" placeholder="Detail">
+    <textarea id="editEntryNotes" rows="2" style="margin-bottom:12px;" placeholder="Notes"></textarea>
+    <input type="datetime-local" id="editEntryTime" style="margin-bottom:16px;">
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="closeModals()">Cancel</button>
+      <button class="btn btn-primary" onclick="commitEditEntry()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Milestone Monthly Album Uploader -->
+<div class="modal-backdrop" id="milestoneUploadModal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <span id="milestoneModalTitle">📸 Month Milestone</span>
+      <button class="close-btn" onclick="closeModals()">✕</button>
+    </div>
+    <p style="font-size:13px; color:var(--text-muted); margin-bottom:14px;" id="milestoneModalDate"></p>
+    <div style="text-align:center; margin-bottom:16px;">
+      <div style="width:120px; height:120px; border-radius:50%; margin:0 auto; overflow:hidden; border:3px solid var(--primary); background:var(--card-sub); display:flex; align-items:center; justify-content:center; cursor:pointer;" onclick="document.getElementById('milestonePhotoInput').click()">
+        <img id="milestonePreviewImg" style="width:100%; height:100%; object-fit:cover; display:none;">
+        <span id="milestoneUploadPrompt" style="font-size:36px;">📷</span>
+      </div>
+      <input type="file" id="milestonePhotoInput" accept="image/*" style="display:none;" onchange="handleMilestonePhotoSelected(event)">
+    </div>
+    <input type="text" id="milestoneWeight" placeholder="Weight (e.g. 5.9 kg)" style="margin-bottom:12px;">
+    <textarea id="milestoneNotes" rows="2" placeholder="Milestones & achievements..."></textarea>
+    <button class="btn btn-primary" style="width:100%; margin-top:14px;" onclick="saveMilestoneData()">Save Milestone</button>
+  </div>
+</div>
+
+<script>
+  // ============================================================================
+  // HARDCODED VAPID PUBLIC KEY & CLOUDFLARE WORKER PUSH CONFIG
+  // ============================================================================
+  const PUSH_WORKER_URL = "https://kayla-push-worker.marcianodasilvanetworkengineer.workers.dev";
+  const VAPID_PUBLIC_KEY = "BOqZLrRJHjeDoqmMD5I_BltbHgShOjn1cZUW1r_Z5Y6ls18FXWBUcReLI3Bys6Ml0jiDKIS2fBa6igWQH6eBzz0";
+
+  let deviceId = localStorage.getItem("kayla_device_id");
+  if (!deviceId) {
+    deviceId = "dev_" + Math.random().toString(36).substring(2, 10) + "_" + Date.now();
+    localStorage.setItem("kayla_device_id", deviceId);
+  }
+
+  function urlBase64ToUint8Array(base64String) {
+    const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+    const rawData = window.atob(base64);
+    const outputArray = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) {
+      outputArray[i] = rawData.charCodeAt(i);
+    }
+    return outputArray;
+  }
+
+  async function requestLockscreenPushPermission() {
+    if (!("Notification" in window) || !("serviceWorker" in navigator)) {
+      alert("On iPhone: Tap Safari Share → 'Add to Home Screen', then open Kayla Tracker from your Home Screen first.");
+      return;
+    }
+
+    const perm = await Notification.requestPermission();
+    updatePushStatusBadge();
+    if (perm !== "granted") {
+      alert("Please allow notifications in your phone's Settings.");
+      return;
+    }
+
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+        });
+      }
+
+      await rootRef.child(`push_subscriptions/${deviceId}`).set({
+        role: currentRole,
+        userAgent: navigator.userAgent,
+        updatedAt: Date.now(),
+        subscription: sub.toJSON()
+      });
+
+      await rootRef.child("feed_interval").set(targetIntervalHours);
+      showPartnerToast("Lockscreen Push Linked!", "Works even when app is force-closed");
+    } catch (err) {
+      console.error("VAPID Subscription Error:", err);
+      alert("Ensure sw.js is hosted over HTTPS and VAPID_PUBLIC_KEY is set.");
+    }
+  }
+
+  async function triggerTestLockscreenNotification() {
+    const hint = document.getElementById("pushTestHint");
+    if (hint) hint.style.display = "block";
+    try {
+      await fetch(`${PUSH_WORKER_URL}/test-push`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: `🍼 ${getBabyName()} — Lockscreen Test (${targetIntervalHours}h)`,
+          body: `Success! Your lockscreen woke up while the app was closed.`
+        })
+      });
+    } catch (_) {
+      setTimeout(() => {
+        sendLockscreenNotification(
+          `🍼 ${getBabyName()} — Feeding Alert (${targetIntervalHours}h)`,
+          `Time for ${getBabyName()}'s next bottle feed.`
+        );
+      }, 5000);
+    }
+    setTimeout(() => { if (hint) hint.style.display = "none"; }, 6000);
+  }
+
+  // ============================================================================
+  // MULTI-LANGUAGE DICTIONARY & COUNTRY FLAG FLAP (EN, PT, ES, FR)
+  // ============================================================================
+  const LANGUAGES = {
+    en: { flag: "🇬🇧", name: "English" },
+    pt: { flag: "🇵🇹", name: "Português" },
+    es: { flag: "🇪🇸", name: "Español" },
+    fr: { flag: "🇫🇷", name: "Français" }
+  };
+
+  const I18N = {
+    en: {
+      today_title: "Today at a Glance",
+      today_sub: "Feeds, sleep & care",
+      last_feeding: "LAST FEEDING",
+      next_suggested_feed: "⏰ Next feed:",
+      feed_every: "Feed interval:",
+      awake_window: "AWAKE WINDOW",
+      sleep_nap_btn: "🌙 Sleep / Nap",
+      logs_for_today: "LOGS FOR TODAY (BY HOUR)",
+      cal_title: "Calendar & History",
+      cal_sub: "Browse any day's activity by hour",
+      interactive_cal: "INTERACTIVE CALENDAR",
+      jump_today: "Today",
+      filter_all: "📋 All Events",
+      filter_vaccine: "💉 Vaccines",
+      filter_health: "🩺 Health",
+      filter_exercise: "🤸 Exercise",
+      tap_hour_hint: "Tap any hour card below to expand or collapse its logs",
+      insights_title: "Insights & Reports",
+      insights_sub: "07:00 day cycle, Excel export & overnight split",
+      night_vs_day_title: "🌙 OVERNIGHT (00:00–07:00) VS DAY (07:00+)",
+      weekly_pediatric: "WEEKLY PEDIATRIC SUMMARY",
+      routine_pattern: "24-HOUR ROUTINE (FROM 07:00 AM)",
+      tap_column: "Tap bar",
+      routine_7am_note: "Day cycle runs 07:00 AM – 07:00 AM • Night wakings (00:00–07:00) shown above.",
+      mood_health_7d: "MOOD & HEALTH (7 DAYS)",
+      formula_tab_title: "Formula Spend Tracker",
+      formula_tab_sub: "Weekly & monthly formula budget",
+      formula_budget_overview: "FORMULA SPEND OVERVIEW",
+      this_week_spend: "Last 7 Days",
+      this_month_spend: "Selected Month",
+      avg_week_month: "Avg / Week",
+      total_tins_bought: "Total Tins",
+      add_formula_purchase: "+ Log Formula Purchase",
+      formula_purchase_history: "FORMULA PURCHASE HISTORY",
+      milestones_title: "UK Red Book Milestones",
+      milestones_sub: "Growth album & 28 NHS milestones",
+      monthly_album: "MONTHLY GROWTH ALBUM (12TH)",
+      dev_checklist: "UK RED BOOK CHECKLIST (28)",
+      memories_title: "Memories",
+      memories_sub: "Capture today's precious moments",
+      todays_memories: "TODAY'S MEMORIES",
+      reminders_title: "Lockscreen Push & Alerts",
+      reminders_sub: "iOS & Android lockscreen notifications",
+      reminders_header: "REMINDERS & NUDGES",
+      rem_feed_title: "2-Hour Feeding Lockscreen Alert",
+      rem_diaper_title: "Nappy / Diaper Changes",
+      rem_wake_title: "Wake Window Alert",
+      rem_milestone_title: "Monthly 12th Milestone",
+      rem_vaccine_title: "Vaccine & Clinic Alerts",
+      nav_today: "Today",
+      nav_calendar: "Calendar",
+      nav_insights: "Insights",
+      nav_formula: "Formula",
+      nav_milestones: "Red Book",
+      nav_memories: "Photos",
+      nav_reminders: "Alerts",
+      modal_bottle_title: "🍼 Log Bottle Feed",
+      select_formula: "SELECT INFANT FORMULA / MILK",
+      scoops_label: "Scoops (±)",
+      water_label: "Water (ml)",
+      feeds_24h_label: "Feeds/24h (±)",
+      settings_title: "⚙️ Baby Name & Settings",
+      label_baby_name: "BABY'S NAME",
+      label_who_logging: "WHO IS LOGGING?",
+      label_feed_interval: "FEEDING INTERVAL",
+      clinical_rec_title: "🩺 Clinical Recommendations for {name} (12–13w)",
+      sleeping_wake_feed: "Sleeping 😴 · feed on waking (~{time})"
+    },
+    pt: {
+      today_title: "Resumo de Hoje",
+      today_sub: "Leite, sono e cuidados",
+      last_feeding: "ÚLTIMA MAMADA",
+      next_suggested_feed: "⏰ Próxima:",
+      feed_every: "Intervalo:",
+      awake_window: "JANELA DE VIGÍLIA",
+      sleep_nap_btn: "🌙 Dormir / Sesta",
+      logs_for_today: "REGISTOS DE HOJE (POR HORA)",
+      cal_title: "Calendário e Histórico",
+      cal_sub: "Consulte os registos por hora",
+      interactive_cal: "CALENDÁRIO INTERATIVO",
+      jump_today: "Hoje",
+      filter_all: "📋 Todos",
+      filter_vaccine: "💉 Vacinas",
+      filter_health: "🩺 Saúde",
+      filter_exercise: "🤸 Exercícios",
+      tap_hour_hint: "Toque num cartão de hora para abrir ou fechar",
+      insights_title: "Relatórios e Excel",
+      insights_sub: "Ciclo 07:00, exportar Excel e divisão noturna",
+      night_vs_day_title: "🌙 MADRUGADA (00:00–07:00) VS DIA (07:00+)",
+      weekly_pediatric: "RESUMO PEDIÁTRICO SEMANAL",
+      routine_pattern: "ROTINA 24H (DESDE 07:00)",
+      tap_column: "Toque na barra",
+      routine_7am_note: "O dia começa às 07:00 • Despertares das 00:00–07:00 detalhados acima.",
+      mood_health_7d: "HUMOR E SAÚDE (7 DIAS)",
+      formula_tab_title: "Gastos com Fórmula",
+      formula_tab_sub: "Despesa semanal e mensal de leite",
+      formula_budget_overview: "RESUMO DE GASTOS COM LEITE",
+      this_week_spend: "Últimos 7 Dias",
+      this_month_spend: "Gasto do Mês",
+      avg_week_month: "Média / Semana",
+      total_tins_bought: "Total de Latas",
+      add_formula_purchase: "+ Registar Compra",
+      formula_purchase_history: "HISTÓRICO DE COMPRAS DE FÓRMULA",
+      milestones_title: "Marcos de Desenvolvimento",
+      milestones_sub: "Álbum mensal e 28 marcos clínicos",
+      monthly_album: "ÁLBUM MENSAL (DIA 12)",
+      dev_checklist: "LISTA DE DESENVOLVIMENTO (28)",
+      memories_title: "Memórias",
+      memories_sub: "Momentos especiais de hoje",
+      todays_memories: "MEMÓRIAS DE HOJE",
+      reminders_title: "Notificações no Ecrã Bloqueado",
+      reminders_sub: "Alertas iOS e Android a cada 2h",
+      reminders_header: "LEMBRETES AUTOMÁTICOS",
+      rem_feed_title: "Alerta de Mamada (2h–4h)",
+      rem_diaper_title: "Mudança de Fralda",
+      rem_wake_title: "Alerta de Janela Acordada",
+      rem_milestone_title: "Alerta de Mêsversário (Dia 12)",
+      rem_vaccine_title: "Alertas de Vacinas",
+      nav_today: "Hoje",
+      nav_calendar: "Agenda",
+      nav_insights: "Análise",
+      nav_formula: "Fórmula",
+      nav_milestones: "Marcos",
+      nav_memories: "Fotos",
+      nav_reminders: "Alertas",
+      modal_bottle_title: "🍼 Registar Biberão",
+      select_formula: "ESCOLHER FÓRMULA / LEITE",
+      scoops_label: "Colheres (±)",
+      water_label: "Água (ml)",
+      feeds_24h_label: "Mamadas/24h (±)",
+      settings_title: "⚙️ Nome do Bebé e Definições",
+      label_baby_name: "NOME DO BEBÉ",
+      label_who_logging: "QUEM ESTÁ A REGISTAR?",
+      label_feed_interval: "INTERVALO ENTRE MAMADAS",
+      clinical_rec_title: "🩺 Recomendações Clínicas: {name} (12–13s)",
+      sleeping_wake_feed: "A dormir 😴 · dar ao acordar (~{time})"
+    },
+    es: {
+      today_title: "Resumen de Hoy",
+      today_sub: "Tomas, sueño y cuidado",
+      last_feeding: "ÚLTIMA TOMA",
+      next_suggested_feed: "⏰ Próxima:",
+      feed_every: "Intervalo:",
+      awake_window: "VENTANA DESPIERTA",
+      sleep_nap_btn: "🌙 Dormir / Siesta",
+      logs_for_today: "REGISTROS DE HOY (POR HORA)",
+      cal_title: "Calendario e Historial",
+      cal_sub: "Actividad diaria por hora",
+      interactive_cal: "CALENDARIO INTERACTIVO",
+      jump_today: "Hoy",
+      filter_all: "📋 Todos",
+      filter_vaccine: "💉 Vacunas",
+      filter_health: "🩺 Salud",
+      filter_exercise: "🤸 Ejercicio",
+      tap_hour_hint: "Toca cualquier hora para abrir o cerrar sus registros",
+      insights_title: "Informes y Excel",
+      insights_sub: "Ciclo 07:00, exportar Excel y resumen nocturno",
+      night_vs_day_title: "🌙 MADRUGADA (00:00–07:00) VS DÍA (07:00+)",
+      weekly_pediatric: "RESUMEN PEDIÁTRICO SEMANAL",
+      routine_pattern: "RUTINA 24H (DESDE 07:00)",
+      tap_column: "Toca barra",
+      routine_7am_note: "El ciclo diario inicia a las 07:00 • Tomas de 00:00–07:00 arriba.",
+      mood_health_7d: "ÁNIMO Y SALUD (7 DÍAS)",
+      formula_tab_title: "Gasto en Fórmula",
+      formula_tab_sub: "Presupuesto semanal y mensual",
+      formula_budget_overview: "RESUMEN DE GASTO EN FÓRMULA",
+      this_week_spend: "Últimos 7 Días",
+      this_month_spend: "Gasto del Mes",
+      avg_week_month: "Media / Semana",
+      total_tins_bought: "Total Latas",
+      add_formula_purchase: "+ Registrar Compra",
+      formula_purchase_history: "HISTORIAL DE COMPRAS",
+      milestones_title: "Hitos del Bebé",
+      milestones_sub: "Álbum mensual y 28 hitos clínicos",
+      monthly_album: "ÁLBUM MENSUAL (DÍA 12)",
+      dev_checklist: "LISTA DE DESARROLLO (28)",
+      memories_title: "Recuerdos",
+      memories_sub: "Fotos especiales de hoy",
+      todays_memories: "RECUERDOS DE HOY",
+      reminders_title: "Alertas en Pantalla de Bloqueo",
+      reminders_sub: "Notificaciones iOS y Android",
+      reminders_header: "RECORDATORIOS Y ALERTAS",
+      rem_feed_title: "Alerta de Toma (Cada 2h)",
+      rem_diaper_title: "Cambio de Pañal",
+      rem_wake_title: "Alerta de Ventana Despierta",
+      rem_milestone_title: "Cumplemés (Día 12)",
+      rem_vaccine_title: "Alertas de Vacunas",
+      nav_today: "Hoy",
+      nav_calendar: "Agenda",
+      nav_insights: "Informes",
+      nav_formula: "Fórmula",
+      nav_milestones: "Hitos",
+      nav_memories: "Fotos",
+      nav_reminders: "Alertas",
+      modal_bottle_title: "🍼 Registrar Biberón",
+      select_formula: "SELECCIONAR FÓRMULA / LECHE",
+      scoops_label: "Cacitos (±)",
+      water_label: "Agua (ml)",
+      feeds_24h_label: "Tomas/24h (±)",
+      settings_title: "⚙️ Nombre del Bebé y Ajustes",
+      label_baby_name: "NOMBRE DEL BEBÉ",
+      label_who_logging: "¿QUIÉN REGISTRA?",
+      label_feed_interval: "INTERVALO DE TOMAS",
+      clinical_rec_title: "🩺 Guía Clínica para {name} (12–13 sem)",
+      sleeping_wake_feed: "Durmiendo 😴 · dar al despertar (~{time})"
+    },
+    fr: {
+      today_title: "Aujourd'hui en Bref",
+      today_sub: "Biberons, sommeil et soins",
+      last_feeding: "DERNIER REPAS",
+      next_suggested_feed: "⏰ Prochain:",
+      feed_every: "Intervalle:",
+      awake_window: "FENÊTRE D'ÉVEIL",
+      sleep_nap_btn: "🌙 Dodo / Sieste",
+      logs_for_today: "JOURNAUX DU JOUR (PAR HEURE)",
+      cal_title: "Calendrier et Historique",
+      cal_sub: "Activité jour par jour et par heure",
+      interactive_cal: "CALENDRIER INTERACTIF",
+      jump_today: "Aujourd'hui",
+      filter_all: "📋 Tous",
+      filter_vaccine: "💉 Vaccins",
+      filter_health: "🩺 Santé",
+      filter_exercise: "🤸 Éveil",
+      tap_hour_hint: "Touchez une heure pour afficher ou masquer ses entrées",
+      insights_title: "Bilans et Export Excel",
+      insights_sub: "Cycle 07h00, Excel et suivi de nuit",
+      night_vs_day_title: "🌙 NUIT (00h00–07h00) VS JOUR (07h00+)",
+      weekly_pediatric: "BILAN PÉDIATRIQUE (7 JOURS)",
+      routine_pattern: "RYTHME 24H (DÈS 07H00)",
+      tap_column: "Voir jour",
+      routine_7am_note: "Cycle de 07h00 à 07h00 • Réveils nocturnes (00h–07h) détaillés ci-dessus.",
+      mood_health_7d: "HUMEUR ET SANTÉ (7 JOURS)",
+      formula_tab_title: "Budget Lait Infantile",
+      formula_tab_sub: "Dépenses par semaine et par mois",
+      formula_budget_overview: "SUIVI DES DÉPENSES LAIT",
+      this_week_spend: "7 Derniers Jours",
+      this_month_spend: "Total du Mois",
+      avg_week_month: "Moy. / Semaine",
+      total_tins_bought: "Total Boîtes",
+      add_formula_purchase: "+ Ajouter un Achat",
+      formula_purchase_history: "HISTORIQUE DES ACHATS DE LAIT",
+      milestones_title: "Étapes de Croissance",
+      milestones_sub: "Album mensuel et 28 étapes clés",
+      monthly_album: "ALBUM MENSUEL (LE 12)",
+      dev_checklist: "LISTE DU LIVRET DE SANTÉ (28)",
+      memories_title: "Souvenirs",
+      memories_sub: "Moments précieux du jour",
+      todays_memories: "SOUVENIRS DU JOUR",
+      reminders_title: "Notifications Écran Verrouillé",
+      reminders_sub: "Alertes iOS et Android toutes les 2h",
+      reminders_header: "RAPPELS AUTOMATIQUES",
+      rem_feed_title: "Rappel Biberon (2h)",
+      rem_diaper_title: "Change de Couche",
+      rem_wake_title: "Alerte Temps d'Éveil",
+      rem_milestone_title: "Moisiversaire (Le 12)",
+      rem_vaccine_title: "Alertas Vaccins & RDV",
+      nav_today: "Jour",
+      nav_calendar: "Agenda",
+      nav_insights: "Bilans",
+      nav_formula: "Budget",
+      nav_milestones: "Étapes",
+      nav_memories: "Photos",
+      nav_reminders: "Alertas",
+      modal_bottle_title: "🍼 Enregistrer un Biberon",
+      select_formula: "CHOISIR LE LAIT INFANTILE",
+      scoops_label: "Mesurettes (±)",
+      water_label: "Eau (ml)",
+      feeds_24h_label: "Repas/24h (±)",
+      settings_title: "⚙️ Prénom de Bébé & Réglages",
+      label_baby_name: "PRÉNOM DE BÉBÉ",
+      label_who_logging: "QUI ENREGISTRE ?",
+      label_feed_interval: "INTERVALLE DES REPAS",
+      clinical_rec_title: "🩺 Conseils Pédiatriques : {name} (12–13s)",
+      sleeping_wake_feed: "Dort 😴 · biberon au réveil (~{time})"
+    }
+  };
+
+  let currentLang = localStorage.getItem("app_lang") || "en";
+
+  function t(key, vars = {}) {
+    const dict = I18N[currentLang] || I18N.en;
+    let str = dict[key] || I18N.en[key] || key;
+    Object.keys(vars).forEach(k => {
+      str = str.replace(`{${k}}`, vars[k]);
+    });
+    return str;
+  }
+
+  function renderLangFlap() {
+    const flagEl = document.getElementById("currentLangFlag");
+    if (flagEl) flagEl.innerText = (LANGUAGES[currentLang] || LANGUAGES.en).flag;
+    const menu = document.getElementById("langFlapMenu");
+    if (!menu) return;
+    menu.innerHTML = Object.keys(LANGUAGES)
+      .filter(code => code !== currentLang)
+      .map(code => `
+        <div class="lang-flap-option" onclick="selectLanguage('${code}')">
+          <span style="font-size:18px;">${LANGUAGES[code].flag}</span>
+          <span>${LANGUAGES[code].name}</span>
+        </div>
+      `).join("");
+  }
+
+  function toggleLangFlap(e) {
+    e.stopPropagation();
+    const menu = document.getElementById("langFlapMenu");
+    if (menu) menu.classList.toggle("open");
+  }
+
+  function selectLanguage(code) {
+    currentLang = code;
+    localStorage.setItem("app_lang", code);
+    const menu = document.getElementById("langFlapMenu");
+    if (menu) menu.classList.remove("open");
+    applyTranslations();
+  }
+
+  function applyTranslations() {
+    renderLangFlap();
+    document.querySelectorAll("[data-i18n]").forEach(el => {
+      const key = el.getAttribute("data-i18n");
+      el.innerText = t(key, { name: getBabyName() });
+    });
+    applyBabyName();
+    updatePushStatusBadge();
+    if (cachedData) {
+      renderApp();
+      renderFullMonthCalendar();
+      generateWeeklyReport();
+      renderReports();
+      renderFormulaTab();
+    }
+  }
+
+  document.addEventListener("click", (e) => {
+    const wrap = document.getElementById("langFlapWrapper");
+    const menu = document.getElementById("langFlapMenu");
+    if (menu && wrap && !wrap.contains(e.target)) {
+      menu.classList.remove("open");
+    }
+  });
+
+  let swRegistration = null;
+  let lastNotifiedFeedTimestamp = parseInt(localStorage.getItem("last_notified_feed_ts") || "0");
+  let lastNotifiedWakeTimestamp = parseInt(localStorage.getItem("last_notified_wake_ts") || "0");
+
+  async function initServiceWorker() {
+    if (!("serviceWorker" in navigator)) return;
+    try {
+      swRegistration = await navigator.serviceWorker.register("./sw.js");
+    } catch (err) {
+      try {
+        const swCode = `
+          self.addEventListener('install', e => self.skipWaiting());
+          self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+          self.addEventListener('notificationclick', e => { e.notification.close(); });
+        `;
+        const blob = new Blob([swCode], { type: "application/javascript" });
+        swRegistration = await navigator.serviceWorker.register(URL.createObjectURL(blob));
+      } catch (_) {}
+    }
+    updatePushStatusBadge();
+  }
+  initServiceWorker();
+
+  function updatePushStatusBadge() {
+    const badge = document.getElementById("pushPermBadge");
+    if (!badge) return;
+    if (!("Notification" in window)) {
+      badge.innerText = "Add to Home Screen (iOS)";
+      badge.className = "push-status-pill";
+      return;
+    }
+    const perm = Notification.permission;
+    const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+    if (perm === "granted") {
+      badge.innerText = isStandalone ? "✓ Lockscreen Active (PWA)" : "✓ Alerts Active";
+      badge.className = "push-status-pill granted";
+    } else if (perm === "denied") {
+      badge.innerText = "✕ Blocked in Settings";
+      badge.className = "push-status-pill";
+    } else {
+      badge.innerText = "Tap Enable Below";
+      badge.className = "push-status-pill";
+    }
+  }
+
+  function playNurseryChime() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.14);
+        gain.gain.setValueAtTime(0.18, ctx.currentTime + idx * 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.14 + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + idx * 0.14);
+        osc.stop(ctx.currentTime + idx * 0.14 + 0.46);
+      });
+    } catch (_) {}
+  }
+
+  async function sendLockscreenNotification(title, body, tag = "kayla-alert") {
+    playNurseryChime();
+    if (!("Notification" in window) || Notification.permission !== "granted") {
+      showPartnerToast(title, body);
+      return;
+    }
+    const options = {
+      body,
+      icon: "https://cdn-icons-png.flaticon.com/512/3081/3081905.png",
+      badge: "https://cdn-icons-png.flaticon.com/512/3081/3081905.png",
+      vibrate: [250, 120, 250],
+      tag,
+      renotify: true,
+      requireInteraction: true
+    };
+    try {
+      const reg = swRegistration || (await navigator.serviceWorker?.getRegistration());
+      if (reg && "showNotification" in reg) {
+        await reg.showNotification(title, options);
+        return;
+      }
+    } catch (_) {}
+    try { new Notification(title, options); } catch (_) { showPartnerToast(title, body); }
+  }
+
+  function checkAndFireScheduledAlerts() {
+    if (remindersPaused || !cachedData || !cachedData.logs) return;
+    const logs = Object.values(cachedData.logs).sort((a, b) => b.timestamp - a.timestamp);
+
+    const feedRemindOn = document.getElementById("remind_feed")?.checked !== false;
+    const lastFeed = logs.find(l => l.type === "feed" || l.type === "food");
+    if (feedRemindOn && lastFeed) {
+      const dueMs = lastFeed.timestamp + (targetIntervalHours || 2) * 3600000;
+      if (Date.now() >= dueMs && lastNotifiedFeedTimestamp !== lastFeed.timestamp) {
+        lastNotifiedFeedTimestamp = lastFeed.timestamp;
+        localStorage.setItem("last_notified_feed_ts", String(lastFeed.timestamp));
+        sendLockscreenNotification(
+          `🍼 ${getBabyName()} — Feed Due Now (${targetIntervalHours}h)`,
+          `It has been ${targetIntervalHours} hours since the last feed (${lastFeed.detail}).`,
+          "kayla-feed-due"
+        );
+      }
+    }
+
+    const wakeRemindOn = document.getElementById("remind_wake")?.checked !== false;
+    const isSleeping = getActiveSleepStart() !== null;
+    if (wakeRemindOn && !isSleeping) {
+      const lastWake = logs.find(l => l.type === "sleep_end" || l.type === "feed");
+      if (lastWake) {
+        const awakeMins = Math.floor((Date.now() - lastWake.timestamp) / 60000);
+        if (awakeMins >= 90 && awakeMins <= 150 && lastNotifiedWakeTimestamp !== lastWake.timestamp) {
+          lastNotifiedWakeTimestamp = lastWake.timestamp;
+          localStorage.setItem("last_notified_wake_ts", String(lastWake.timestamp));
+          sendLockscreenNotification(
+            `🌙 ${getBabyName()} Awake ${awakeMins} mins`,
+            `Approaching the 90–110m wake window limit. Time to wind down for a nap!`,
+            "kayla-wake-due"
+          );
+        }
+      }
+    }
+  }
+
+  // ============================================================================
+  // FORMATTED MULTI-SHEET EXCEL (.XLSX) REPORT EXPORT
+  // ============================================================================
+  function exportFormattedExcelReport() {
+    if (typeof XLSX === "undefined") {
+      alert("Excel library is still loading. Please check your internet connection and try again.");
+      return;
+    }
+
+    const name = getBabyName();
+    const wb = XLSX.utils.book_new();
+
+    const titleStyle = { font: { name: "Tw Cen MT", sz: 14, bold: true, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: "1E1915" } }, alignment: { vertical: "center", horizontal: "left" } };
+    const headerStyle = { font: { name: "Tw Cen MT", sz: 11, bold: true, color: { rgb: "14110E" } }, fill: { fgColor: { rgb: "FF9F1C" } }, alignment: { vertical: "center", horizontal: "center" }, border: { top: { style: "thin", color: { rgb: "D98200" } }, bottom: { style: "thin", color: { rgb: "D98200" } }, left: { style: "thin", color: { rgb: "D98200" } }, right: { style: "thin", color: { rgb: "D98200" } } } };
+    const bodyStyle = { font: { name: "Tw Cen MT", sz: 10.5, color: { rgb: "1C1C1E" } }, alignment: { vertical: "center", horizontal: "left", wrapText: true }, border: { top: { style: "thin", color: { rgb: "E5E5EA" } }, bottom: { style: "thin", color: { rgb: "E5E5EA" } }, left: { style: "thin", color: { rgb: "E5E5EA" } }, right: { style: "thin", color: { rgb: "E5E5EA" } } } };
+    const totalRowStyle = { font: { name: "Tw Cen MT", sz: 11, bold: true, color: { rgb: "14110E" } }, fill: { fgColor: { rgb: "FFF2ED" } }, alignment: { vertical: "center", horizontal: "left" }, border: { top: { style: "medium", color: { rgb: "FF9F1C" } }, bottom: { style: "double", color: { rgb: "FF9F1C" } } } };
+
+    function styleWorksheet(ws, colWidths, headerRowIdx = 2) {
+      ws["!cols"] = colWidths.map(w => ({ wch: w }));
+      const range = XLSX.utils.decode_range(ws["!ref"] || "A1:A1");
+      for (let R = range.s.r; R <= range.e.r; ++R) {
+        for (let C = range.s.c; C <= range.e.c; ++C) {
+          const addr = XLSX.utils.encode_cell({ r: R, c: C });
+          if (!ws[addr]) continue;
+          if (R === 0) ws[addr].s = titleStyle;
+          else if (R === headerRowIdx) ws[addr].s = headerStyle;
+          else if (ws[addr].v && String(ws[addr].v).startsWith("TOTAL")) ws[addr].s = totalRowStyle;
+          else ws[addr].s = bodyStyle;
+        }
+      }
+    }
+
+    // Sheet 1: Formula Spend
+    const rawPurchases = (cachedData && cachedData.formula_purchases) || {};
+    const purchases = Object.values(rawPurchases).sort((a, b) => b.timestamp - a.timestamp);
+    let grandTotalSpend = 0, grandTotalTins = 0;
+    const formulaRows = [
+      [`${name.toUpperCase()} — FORMULA SPEND & MONTHLY BUDGET REPORT`, "", "", "", "", "", ""],
+      [`Generated: ${new Date().toLocaleString("en-GB")}`, "", "", "", "", "", ""],
+      ["Date Bought", "Formula Brand", "Tin Size", "Quantity (Tins)", "Price / Tin (£)", "Total Spend (£)", "Store / Notes"]
+    ];
+    purchases.forEach(p => {
+      const cost = parseFloat(p.totalCost) || 0;
+      const qty = parseInt(p.qty) || 1;
+      grandTotalSpend += cost; grandTotalTins += qty;
+      formulaRows.push([p.dateBought || "", p.brand || "", p.size || "800g", qty, `£${Number(p.pricePerTin || 0).toFixed(2)}`, `£${cost.toFixed(2)}`, p.notes || ""]);
+    });
+    formulaRows.push(["TOTAL FORMULA SPEND", "", "", `${grandTotalTins} Tins`, "", `£${grandTotalSpend.toFixed(2)}`, `Avg Weekly: £${(grandTotalSpend / 4.33).toFixed(2)}`]);
+    const wsFormula = XLSX.utils.aoa_to_sheet(formulaRows);
+    styleWorksheet(wsFormula, [16, 26, 12, 16, 16, 18, 28], 2);
+    XLSX.utils.book_append_sheet(wb, wsFormula, "Formula Spend");
+
+    // Sheet 2: Daily Care Logs
+    const rawLogs = (cachedData && cachedData.logs) || {};
+    const logs = Object.values(rawLogs).sort((a, b) => b.timestamp - a.timestamp);
+    const careRows = [
+      [`${name.toUpperCase()} — COMPLETE CARE & FEEDING LOGS`, "", "", "", "", ""],
+      [`Feeding Interval Setting: Every ${targetIntervalHours} hours`, "", "", "", "", ""],
+      ["Date", "Time (24h)", "Category", "Activity", "Details / Volume", "Logged By / Notes"]
+    ];
+    logs.forEach(l => {
+      const d = new Date(l.timestamp);
+      careRows.push([d.toLocaleDateString("en-GB"), d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), (l.type || "").toUpperCase(), l.title || "", l.detail || "", `${l.by || ""}${l.notes ? " — " + l.notes : ""}`]);
+    });
+    const wsCare = XLSX.utils.aoa_to_sheet(careRows);
+    styleWorksheet(wsCare, [14, 12, 14, 24, 34, 36], 2);
+    XLSX.utils.book_append_sheet(wb, wsCare, "Daily Care Logs");
+
+    // Sheet 3: Red Book Milestones
+    const savedMilestones = (cachedData && cachedData.milestone_checklist) || {};
+    const milestoneRows = [
+      [`${name.toUpperCase()} — UK RED BOOK DEVELOPMENTAL CHECKLIST`, "", "", ""],
+      [`Completed: ${Object.values(savedMilestones).filter(Boolean).length} of ${CLINICAL_MILESTONES.length}`, "", "", ""],
+      ["#", "Target Age & Domain", "UK Red Book Milestone", "Status"]
+    ];
+    CLINICAL_MILESTONES.forEach((m, idx) => {
+      milestoneRows.push([idx + 1, m.age, m.title, savedMilestones[m.id] ? "Completed ✓" : "In Progress"]);
+    });
+    const wsMilestones = XLSX.utils.aoa_to_sheet(milestoneRows);
+    styleWorksheet(wsMilestones, [6, 26, 46, 16], 2);
+    XLSX.utils.book_append_sheet(wb, wsMilestones, "UK Red Book Milestones");
+
+    const fileDate = new Date().toISOString().slice(0, 10);
+    XLSX.writeFile(wb, `${name}_Tracker_Report_${fileDate}.xlsx`);
+    showPartnerToast("Excel Report Downloaded", `${name}_Tracker_Report_${fileDate}.xlsx`);
+  }
+
+  const BIRTH_DATE = new Date(2026, 7, 12);
+  let targetIntervalHours = parseFloat(localStorage.getItem("feed_interval") || "2");
+  let babyName = localStorage.getItem("baby_name") || "Kayla";
+
+  function getBabyName() {
+    return (cachedData && cachedData.baby_name) ? cachedData.baby_name : babyName;
+  }
+
+  function previewBabyName(val) {
+    const clean = (val || "").trim();
+    if (clean) {
+      document.querySelectorAll("[data-baby-name]").forEach(el => { el.innerText = clean; });
+    }
+  }
+
+  function updateBabyName(v) {
+    const name = (v || "").trim();
+    if (!name) return;
+    babyName = name;
+    localStorage.setItem("baby_name", name);
+    if (cachedData) cachedData.baby_name = name;
+    if (rootRef) rootRef.child("baby_name").set(name);
+    applyBabyName();
+    renderApp();
+    generateWeeklyReport();
+    showPartnerToast(`Baby name updated to ${name}`, "Saved across devices");
+  }
+
+  function applyBabyName() {
+    const name = getBabyName();
+    document.querySelectorAll("[data-baby-name]").forEach(el => { el.innerText = name; });
+    const input = document.getElementById("settingBabyName");
+    if (input && document.activeElement !== input) input.value = name;
+    document.title = `${name} - Baby Feeding & Growth Tracker`;
+  }
+
+  function syncIntervalUI() {
+    const sel = document.getElementById("settingFeedInterval");
+    if (sel) sel.value = String(targetIntervalHours);
+    document.querySelectorAll("#quickIntervalPills .interval-pill").forEach(p => {
+      p.classList.toggle("active", parseFloat(p.getAttribute("data-hrs")) === targetIntervalHours);
+    });
+    const sub = document.getElementById("remindFeedSubLabel");
+    if (sub) sub.innerText = `Lockscreen push & chime every ${targetIntervalHours} hours after last feed`;
+  }
+
+  function updateFeedInterval(v) {
+    targetIntervalHours = parseFloat(v);
+    localStorage.setItem("feed_interval", targetIntervalHours);
+    if (rootRef) rootRef.child("feed_interval").set(targetIntervalHours);
+    syncIntervalUI();
+    if (cachedData) renderApp();
+  }
+
+  // Settings Reset
+  function resetAppSettings() {
+    if (confirm("⚠️ Are you sure you want to reset all local app settings on this device? (Your logs in Firebase will NOT be deleted).")) {
+      localStorage.clear();
+      window.location.reload();
+    }
+  }
+
+  const databaseConfig = { databaseURL: "https://kayla-tracker-7b63f-default-rtdb.europe-west1.firebasedatabase.app" };
+  firebase.initializeApp(databaseConfig);
+  const db = firebase.database();
+  const rootRef = db.ref("kayla_tracker");
+
+  db.ref(".info/connected").on("value", (snap) => {
+    const badge = document.getElementById("syncBadge");
+    if (!badge) return;
+    if (snap.val() === true) {
+      badge.className = "sync-status sync-live";
+      badge.innerText = "● Live";
+    } else {
+      badge.className = "sync-status sync-offline";
+      badge.innerText = "● Offline";
+    }
+  });
+
+  let currentRole = localStorage.getItem("parent_role") || "Dad";
+  let cachedData = {};
+  let activeFormulaBrand = "Aptamil 1 First Milk";
+  let currentBottleScoops = 6;
+  let currentBottleFeedsPerDay = 5;
+  let activeDiaperKind = "Pee";
+  let activeDiaperSize = "Little";
+  let activeDiaperTexture = "Normal / Seedy";
+  let activeDiaperColor = "Mustard Yellow";
+  let activeDiaperCream = false;
+  let activeFoodReaction = "Loved it 😋";
+  let activeMilestoneMonth = 1;
+  let activeMilestonePhotoBase64 = null;
+  let selectedExerciseType = "Tummy Time 🐢";
+  let selectedExerciseMins = 5;
+  let activeVaccineStatus = "Upcoming Appointment";
+  let remindersPaused = localStorage.getItem("reminders_paused") === "true";
+
+  let calCurrentYear = 2026;
+  let calCurrentMonth = 10;
+  let selectedCalendarDate = new Date().toDateString();
+  let currentCalendarFilter = "all";
+  let openHourBuckets = {};
+
+  const SLEEP_DAY_START_HOUR = 7;
+
+  function getActiveSleepStart() {
+    if (!cachedData || !cachedData.logs) return null;
+    const sorted = Object.values(cachedData.logs)
+      .filter(l => l.type === "sleep_start" || l.type === "sleep_end")
+      .sort((a, b) => a.timestamp - b.timestamp);
+    const last = sorted[sorted.length - 1];
+    return (last && last.type === "sleep_start") ? last.timestamp : null;
+  }
+
+  function extractValidSleepSessions() {
+    if (!cachedData || !cachedData.logs) return [];
+    const events = Object.values(cachedData.logs)
+      .filter(l => l.type === "sleep_start" || l.type === "sleep_end")
+      .sort((a, b) => a.timestamp - b.timestamp);
+
+    const sessions = [];
+    let currentStart = null;
+
+    for (const ev of events) {
+      if (ev.type === "sleep_start") {
+        if (!currentStart) currentStart = ev.timestamp;
+      } else if (ev.type === "sleep_end") {
+        if (currentStart) {
+          const durMins = Math.round((ev.timestamp - currentStart) / 60000);
+          if (durMins >= 2) {
+            sessions.push({ start: currentStart, end: ev.timestamp, durationMins: durMins });
+          }
+          currentStart = null;
+        } else {
+          const mMatch = (ev.detail || "").match(/(\d+)\s*h\s*(\d+)\s*m|(\d+)\s*m/);
+          let mins = 30;
+          if (mMatch) {
+            mins = mMatch[1] ? (parseInt(mMatch[1]) * 60 + parseInt(mMatch[2])) : parseInt(mMatch[3]);
+          }
+          sessions.push({ start: ev.timestamp - mins * 60000, end: ev.timestamp, durationMins: mins });
+        }
+      }
+    }
+
+    if (currentStart) {
+      const durMins = Math.max(1, Math.round((Date.now() - currentStart) / 60000));
+      sessions.push({ start: currentStart, end: Date.now(), durationMins: durMins, ongoing: true });
+    }
+    return sessions;
+  }
+
+  function getSleepDayBounds(refDate = new Date()) {
+    const d = new Date(refDate);
+    const start = new Date(d.getFullYear(), d.getMonth(), d.getDate(), SLEEP_DAY_START_HOUR, 0, 0, 0);
+    const end = new Date(start);
+    end.setDate(end.getDate() + 1);
+    return { start: start.getTime(), end: end.getTime() };
+  }
+
+  function countSleepSessions(refDate = new Date()) {
+    const { start, end } = getSleepDayBounds(refDate);
+    const sessions = extractValidSleepSessions();
+    return sessions.filter(s => s.start >= start && s.start < end).length;
+  }
+
+  function autoCalcScoopsAndFeeds(ml) {
+    const vol = parseInt(ml) || 180;
+    currentBottleScoops = Math.max(1, Math.round(vol / 30));
+    if (vol <= 60) currentBottleFeedsPerDay = 8;
+    else if (vol <= 90) currentBottleFeedsPerDay = 7;
+    else if (vol <= 120) currentBottleFeedsPerDay = 6;
+    else if (vol <= 180) currentBottleFeedsPerDay = 5;
+    else currentBottleFeedsPerDay = 4;
+    updateBottleGuideDisplay(vol);
+  }
+
+  function updateBottleGuideDisplay(vol) {
+    const sEl = document.getElementById("guideScoops");
+    const wEl = document.getElementById("guideWater");
+    const fEl = document.getElementById("guideFeeds");
+    if (sEl) sEl.innerText = currentBottleScoops;
+    if (wEl) wEl.innerText = `${vol}ml`;
+    if (fEl) fEl.innerText = currentBottleFeedsPerDay;
+  }
+
+  function adjustBottleScoops(delta) {
+    currentBottleScoops = Math.max(1, Math.min(12, currentBottleScoops + delta));
+    document.getElementById("guideScoops").innerText = currentBottleScoops;
+  }
+
+  function adjustBottleFeedsPerDay(delta) {
+    currentBottleFeedsPerDay = Math.max(1, Math.min(12, currentBottleFeedsPerDay + delta));
+    document.getElementById("guideFeeds").innerText = currentBottleFeedsPerDay;
+  }
+
+  function selectFormulaBrand(el, brand) {
+    activeFormulaBrand = brand;
+    document.querySelectorAll("#formulaBrandChips .chip").forEach(c => c.classList.remove("active"));
+    el.classList.add("active");
+    const box = document.getElementById("formulaGuideBox");
+    if (brand === "Breast Milk" || brand === "Cooled Boiled Water") {
+      box.style.display = "none";
+    } else {
+      box.style.display = "block";
+      document.getElementById("guideTitle").innerText = `${brand} • 1 Scoop per 30ml (Tap ± to adjust)`;
+      const currentVol = parseInt(document.getElementById("volVal").innerText) || 180;
+      autoCalcScoopsAndFeeds(currentVol);
+    }
+  }
+
+  function setVol(v) {
+    const vol = parseInt(v) || 180;
+    document.getElementById("volRange").value = vol;
+    document.getElementById("volVal").innerText = vol;
+    document.querySelectorAll("#volPresetChips .chip").forEach(c => {
+      c.classList.toggle("active", parseInt(c.innerText) === vol);
+    });
+    autoCalcScoopsAndFeeds(vol);
+  }
+
+  function saveBottle() {
+    const v = document.getElementById("volVal").innerText;
+    const t = new Date(document.getElementById("bottleTime").value).getTime();
+    const notes = document.getElementById("bottleNotes").value;
+    const isFormula = (activeFormulaBrand !== "Breast Milk" && activeFormulaBrand !== "Cooled Boiled Water");
+    const scoopSuffix = isFormula ? ` (${currentBottleScoops} scoops · ${currentBottleFeedsPerDay}/24h)` : "";
+    pushLog("feed", "🍼", "Bottle Feeding", `${v} ml ${activeFormulaBrand}${scoopSuffix}`, t, notes);
+    closeModals();
+  }
+
+  let selectedPurchaseBrand = "Aptamil 1 First Milk";
+
+  function initFormulaMonthSelect() {
+    const sel = document.getElementById("formulaMonthFilter");
+    if (!sel) return;
+    const now = new Date();
+    const options = [];
+    for (let i = -3; i <= 3; i++) {
+      const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
+      const val = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      const lbl = d.toLocaleDateString("en-GB", { month: "short", year: "numeric" });
+      options.push(`<option value="${val}" ${i === 0 ? "selected" : ""}>${lbl}</option>`);
+    }
+    sel.innerHTML = options.join("");
+  }
+
+  function selectPurchaseBrand(el, brand) {
+    selectedPurchaseBrand = brand;
+    document.querySelectorAll("#purchaseBrandChips .chip").forEach(c => c.classList.remove("active"));
+    el.classList.add("active");
+  }
+
+  function openFormulaPurchaseModal(editId = null) {
+    document.getElementById("editFormulaPurchaseId").value = editId || "";
+    const todayIso = new Date().toISOString().slice(0, 10);
+    if (editId && cachedData && cachedData.formula_purchases && cachedData.formula_purchases[editId]) {
+      const p = cachedData.formula_purchases[editId];
+      document.getElementById("formulaModalHeader").innerText = "✏️ Edit Formula Purchase";
+      selectedPurchaseBrand = p.brand || "Aptamil 1 First Milk";
+      document.getElementById("formulaPriceInput").value = p.pricePerTin || 14.5;
+      document.getElementById("formulaQtyInput").value = p.qty || 1;
+      document.getElementById("formulaSizeInput").value = p.size || "800g";
+      document.getElementById("formulaDateBoughtInput").value = p.dateBought || todayIso;
+      document.getElementById("formulaStoreNotesInput").value = p.notes || "";
+    } else {
+      document.getElementById("formulaModalHeader").innerText = "💷 Log Formula Purchase";
+      document.getElementById("formulaPriceInput").value = "14.50";
+      document.getElementById("formulaQtyInput").value = "1";
+      document.getElementById("formulaSizeInput").value = "800g";
+      document.getElementById("formulaDateBoughtInput").value = todayIso;
+      document.getElementById("formulaStoreNotesInput").value = "";
+    }
+    openModal("formulaPurchaseModal", true);
+  }
+
+  function saveFormulaPurchase() {
+    const editId = document.getElementById("editFormulaPurchaseId").value;
+    const pricePerTin = parseFloat(document.getElementById("formulaPriceInput").value) || 0;
+    const qty = Math.max(1, parseInt(document.getElementById("formulaQtyInput").value) || 1);
+    const totalCost = +(pricePerTin * qty).toFixed(2);
+    const size = document.getElementById("formulaSizeInput").value || "800g";
+    const dateBought = document.getElementById("formulaDateBoughtInput").value || new Date().toISOString().slice(0, 10);
+    const notes = document.getElementById("formulaStoreNotesInput").value || "";
+    const timestamp = new Date(dateBought + "T12:00:00").getTime();
+
+    const payload = {
+      brand: selectedPurchaseBrand,
+      pricePerTin,
+      qty,
+      totalCost,
+      size,
+      dateBought,
+      notes,
+      by: currentRole,
+      timestamp
+    };
+
+    if (editId) {
+      rootRef.child(`formula_purchases/${editId}`).update(payload);
+    } else {
+      rootRef.child("formula_purchases").push(payload);
+    }
+    closeModals();
+  }
+
+  function deleteFormulaPurchase(id) {
+    if (confirm("Delete this formula purchase record?")) {
+      rootRef.child(`formula_purchases/${id}`).remove();
+    }
+  }
+
+  function renderFormulaTab() {
+    const listEl = document.getElementById("formulaPurchasesList");
+    if (!listEl) return;
+
+    const sel = document.getElementById("formulaMonthFilter");
+    if (sel && !sel.value) initFormulaMonthSelect();
+    const selectedYm = sel ? sel.value : new Date().toISOString().slice(0, 7);
+
+    const raw = (cachedData && cachedData.formula_purchases) || {};
+    const purchases = Object.keys(raw)
+      .map(id => ({ id, ...raw[id] }))
+      .sort((a, b) => b.timestamp - a.timestamp);
+
+    const now = Date.now();
+    const sevenDaysAgo = now - 7 * 86400000;
+
+    let weekSpend = 0, weekTins = 0;
+    let monthSpend = 0, monthTins = 0;
+    let totalTinsAll = 0;
+
+    purchases.forEach(p => {
+      const cost = parseFloat(p.totalCost) || 0;
+      const q = parseInt(p.qty) || 1;
+      totalTinsAll += q;
+      if (p.timestamp >= sevenDaysAgo && p.timestamp <= now + 86400000) {
+        weekSpend += cost;
+        weekTins += q;
+      }
+      if ((p.dateBought || "").startsWith(selectedYm)) {
+        monthSpend += cost;
+        monthTins += q;
+      }
+    });
+
+    const avgWeeklyInMonth = monthSpend / 4.33;
+
+    document.getElementById("formulaWeekSpend").innerText = `£${weekSpend.toFixed(2)}`;
+    document.getElementById("formulaWeekTins").innerText = `Last 7 Days · ${weekTins} tin(s)`;
+    document.getElementById("formulaMonthSpend").innerText = `£${monthSpend.toFixed(2)}`;
+    document.getElementById("formulaMonthTins").innerText = `Month · ${monthTins} tin(s)`;
+    document.getElementById("formulaAvgWeekly").innerText = `£${avgWeeklyInMonth.toFixed(2)}`;
+    document.getElementById("formulaTotalTinsYear").innerText = `${totalTinsAll}`;
+
+    if (purchases.length === 0) {
+      listEl.innerHTML = `<div style="text-align:center; padding:22px; color:var(--text-muted); font-size:12.5px;">No formula purchases logged yet. Tap "+ Log Formula Purchase" above to track weekly & monthly spend.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = purchases.map(p => `
+      <div class="feed-item">
+        <div class="feed-left">
+          <span class="feed-icon">🍼</span>
+          <div>
+            <div style="font-weight:700;">${p.brand} (${p.size || '800g'})</div>
+            <div class="feed-meta">📅 Bought: ${new Date(p.dateBought + 'T12:00:00').toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'})} • ${p.qty} tin(s) @ £${Number(p.pricePerTin).toFixed(2)}</div>
+            ${p.notes ? `<div class="feed-notes-bubble">🏪 ${p.notes}</div>` : ''}
+          </div>
+        </div>
+        <div class="feed-right">
+          <div class="feed-detail" style="font-size:14px;">£${Number(p.totalCost).toFixed(2)}</div>
+          <button class="action-icon-btn" onclick="openFormulaPurchaseModal('${p.id}')">✏️</button>
+          <button class="action-icon-btn" onclick="deleteFormulaPurchase('${p.id}')">🗑</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function scrollToPageTop() {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    document.querySelectorAll(".tab-page").forEach(p => { p.scrollTop = 0; });
+  }
+
+  function switchTab(tab, el) {
+    document.querySelectorAll(".tab-page").forEach(p => p.style.display = "none");
+    document.querySelectorAll(".tab-item").forEach(i => i.classList.remove("active"));
+    const page = document.getElementById(`tab-${tab}`);
+    if (page) page.style.display = "block";
+    if (el) el.classList.add("active");
+
+    if (tab === "calendar") renderFullMonthCalendar();
+    if (tab === "reports") {
+      generateWeeklyReport();
+      renderReports();
+    }
+    if (tab === "formula") renderFormulaTab();
+    if (tab === "milestones") {
+      renderMilestonesChecklist();
+      renderMonthlyAlbum();
+      updateMonthCountdown();
+    }
+    if (tab === "memories") renderMemories();
+    if (tab === "reminders") {
+      initRemindersState();
+      updatePushStatusBadge();
+    }
+
+    scrollToPageTop();
+    requestAnimationFrame(scrollToPageTop);
+  }
+
+  function openTabByName(tabName) {
+    const btn = document.getElementById(`tabbtn-${tabName}`);
+    if (btn) switchTab(tabName, btn);
+  }
+
+  let todayLogsMasterOpen = true;
+  function toggleTodayLogsMaster() {
+    todayLogsMasterOpen = !todayLogsMasterOpen;
+    const body = document.getElementById("todayActivityLog");
+    const chev = document.getElementById("todayLogsMasterChevron");
+    if (body) body.style.display = todayLogsMasterOpen ? "block" : "none";
+    if (chev) chev.innerText = todayLogsMasterOpen ? "▾" : "▸";
+  }
+
+  let calendarLogsExpanded = true;
+  function toggleCalendarLogs() {
+    calendarLogsExpanded = !calendarLogsExpanded;
+    const body = document.getElementById("calendarDayActivity");
+    const chevron = document.getElementById("calendarLogsToggle");
+    if (body) body.style.display = calendarLogsExpanded ? "block" : "none";
+    if (chevron) chevron.innerText = calendarLogsExpanded ? "▾" : "▸";
+  }
+
+  function toggleHourBucket(bucketId) {
+    openHourBuckets[bucketId] = !openHourBuckets[bucketId];
+    const el = document.getElementById(bucketId);
+    if (el) el.classList.toggle("open", !!openHourBuckets[bucketId]);
+  }
+
+  function buildGroupedLogsHtml(logs, scopePrefix = "cal") {
+    const groups = {};
+    const order = [];
+    logs.forEach(l => {
+      const d = new Date(l.timestamp);
+      const key = d.getHours();
+      if (!groups[key]) { groups[key] = []; order.push(key); }
+      groups[key].push(l);
+    });
+
+    return order.map((hourKey) => {
+      const items = groups[hourKey];
+      const bucketId = `${scopePrefix}-hr-${selectedCalendarDate.replace(/\s+/g, '')}-${hourKey}`;
+      const isOpen = !!openHourBuckets[bucketId];
+      const label = `${String(hourKey).padStart(2, '0')}:00 – ${String(hourKey).padStart(2, '0')}:59`;
+      const icons = [...new Set(items.map(i => i.icon))].slice(0, 5).join(' ');
+
+      const rows = items.map(l => {
+        const isAppt = l.type === 'vaccine';
+        
+        // Vaccine Color Logic
+        let detailHtml = `<div class="feed-detail">${l.detail}</div>`;
+        if (isAppt) {
+          const isCompleted = (l.status && l.status.includes('Completed'));
+          const badgeStyle = isCompleted
+             ? "background:#EBF9EE; color:#34C759; border-color:#34C759;"
+             : "background:#F0EFFF; color:#5856D6; border-color:#5856D6;"; // Blueish-purple
+          detailHtml = `<span class="appt-badge" style="${badgeStyle}">📅 ${l.status || l.detail}</span>`;
+        }
+
+        const dateStr = new Date(l.timestamp).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        const timeStr = new Date(l.timestamp).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+        return `
+        <div class="feed-item">
+          <div class="feed-left">
+            <span class="feed-icon">${l.icon}</span>
+            <div style="min-width:0; flex:1;">
+              <div style="font-weight:700;">${l.title}</div>
+              <div class="feed-meta">${dateStr} ${timeStr} • ${l.by}</div>
+              ${l.notes ? `<div class="feed-notes-bubble">💬 ${l.notes}</div>` : ''}
+              ${l.photo ? `<img src="${l.photo}" class="feed-photo-thumb" onclick="openLightbox('${l.photo}', '${l.title}')">` : ''}
+            </div>
+          </div>
+          <div class="feed-right">
+            ${detailHtml}
+            <button class="action-icon-btn" onclick="openEditModal('${l.id}')">✏️</button>
+            <button class="action-icon-btn" onclick="deleteLog('${l.id}')">🗑</button>
+          </div>
+        </div>`;
+      }).join("");
+
+      return `
+        <div class="log-hour-group ${isOpen ? 'open' : ''}" id="${bucketId}">
+          <div class="log-hour-head" onclick="toggleHourBucket('${bucketId}')">
+            <span class="log-hour-label"><span class="hour-chevron">▸</span> 🕐 ${label}</span>
+            <span class="log-hour-meta">${icons} · ${items.length}</span>
+          </div>
+          <div class="log-hour-body">
+            ${rows}
+          </div>
+        </div>`;
+    }).join("");
+  }
+
+  // ============================================================================
+  // 12. CORE APP RENDERING, OVERNIGHT INSIGHTS & WEEKLY REPORT
+  // ============================================================================
+  function renderApp() {
+    if (!cachedData) return;
+    applyBabyName();
+    syncIntervalUI();
+    updateBabyAgeAndMilestones();
+    updateMonthCountdown();
+
+    const logs = cachedData.logs ? Object.keys(cachedData.logs).map(k => ({ id:k, ...cachedData.logs[k] })).sort((a,b) => b.timestamp - a.timestamp) : [];
+
+    const today = new Date().toDateString();
+    const todayLogs = logs.filter(l => new Date(l.timestamp).toDateString() === today);
+    const todayContainer = document.getElementById("todayActivityLog");
+    if (todayContainer) {
+      if (todayLogs.length === 0) {
+        todayContainer.innerHTML = `<div style="text-align:center; padding:16px; color:var(--text-muted); font-size:12.5px;">No activity logged yet today.</div>`;
+      } else {
+        todayContainer.innerHTML = buildGroupedLogsHtml(todayLogs, "today");
+      }
+    }
+
+    const activeSleepStart = getActiveSleepStart();
+    const isBabySleeping = activeSleepStart !== null;
+
+    const lastFeed = logs.find(l => l.type === "feed" || l.type === "food");
+    if (lastFeed) {
+      const minsAgo = Math.max(0, Math.floor((Date.now() - lastFeed.timestamp) / 60000));
+      document.getElementById("lastFeedTime").innerText = minsAgo < 60 ? `${minsAgo}m ago` : `${Math.floor(minsAgo/60)}h ${minsAgo%60}m ago`;
+      document.getElementById("lastFeedDetail").innerText = `${lastFeed.detail} • ${lastFeed.by}`;
+
+      const intervalHrs = targetIntervalHours || 2;
+      const targetMs = lastFeed.timestamp + (intervalHrs * 3600000);
+      const diffMs = targetMs - Date.now();
+      const timeStr = new Date(targetMs).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+
+      const pill = document.getElementById("nextFeedPrediction");
+      pill.classList.remove("feed-overdue", "feed-urgent");
+
+      const fmtDur = (ms) => {
+        const m = Math.max(0, Math.floor(Math.abs(ms) / 60000));
+        return m < 60 ? `${m}m` : `${Math.floor(m/60)}h ${m%60}m`;
+      };
+
+      if (isBabySleeping && diffMs > -1800000) {
+        pill.innerText = t("sleeping_wake_feed", { time: timeStr });
+      } else if (diffMs > 0) {
+        pill.innerText = `In ${fmtDur(diffMs)} (~${timeStr})`;
+      } else {
+        pill.classList.add(diffMs < -1800000 ? "feed-urgent" : "feed-overdue");
+        pill.innerText = `🔔 Overdue ${fmtDur(diffMs)} (${timeStr})`;
+      }
+    }
+
+    if (isBabySleeping) {
+      const sleepMins = Math.max(0, Math.floor((Date.now() - activeSleepStart) / 60000));
+      const sHours = Math.floor(sleepMins / 60);
+      const sMins = sleepMins % 60;
+      const durationStr = sHours > 0 ? `${sHours}h ${String(sMins).padStart(2, '0')}m` : `${sMins}m`;
+      const startClockStr = new Date(activeSleepStart).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+
+      document.getElementById("wakeWindowTime").innerHTML = `<span class="sleep-live-chip">😴 Sleeping · ${durationStr}</span>`;
+      document.getElementById("wakeStatus").innerText = `Asleep since ${startClockStr}`;
+      document.getElementById("awakeGoalSubtitle").innerText = "Nap / Night sleep in progress";
+    } else {
+      document.getElementById("awakeGoalSubtitle").innerText = "Goal: 75–120m";
+      const lastWake = logs.find(l => l.type === "sleep_end" || l.type === "feed");
+      if (lastWake) {
+        const wakeMins = Math.max(0, Math.floor((Date.now() - lastWake.timestamp) / 60000));
+        document.getElementById("wakeWindowTime").innerText = wakeMins < 60 ? `${wakeMins}m` : `${Math.floor(wakeMins/60)}h ${wakeMins%60}m`;
+        document.getElementById("wakeStatus").innerText = wakeMins > 110 ? "Time to wind down for nap" : "Active & Playing";
+      }
+    }
+
+    if (cachedData.photo) {
+      const p = document.getElementById("babyPhoto");
+      p.src = cachedData.photo; p.style.display = "block";
+      document.getElementById("babyEmoji").style.display = "none";
+    }
+  }
+
+  function renderReports() {
+    if (!cachedData || !cachedData.logs) return;
+    const logs = Object.values(cachedData.logs);
+
+    const splitEl = document.getElementById("nightVsDaySplitContent");
+    if (splitEl) {
+      const dayDate = new Date(selectedRoutineDate);
+      const midnightStart = new Date(dayDate.getFullYear(), dayDate.getMonth(), dayDate.getDate(), 0, 0, 0).getTime();
+      const sevenAm = new Date(dayDate.getFullYear(), dayDate.getMonth(), dayDate.getDate(), 7, 0, 0).getTime();
+      const midnightEnd = midnightStart + 86400000;
+
+      const nightFeeds = logs.filter(l => (l.type === "feed" || l.type === "food") && l.timestamp >= midnightStart && l.timestamp < sevenAm);
+      const dayFeeds = logs.filter(l => (l.type === "feed" || l.type === "food") && l.timestamp >= sevenAm && l.timestamp < midnightEnd);
+
+      const allSessions = extractValidSleepSessions();
+      const nightSleeps = allSessions.filter(s => s.start >= midnightStart && s.start < sevenAm);
+      const daySleeps = allSessions.filter(s => s.start >= sevenAm && s.start < midnightEnd);
+
+      splitEl.innerHTML = `
+        <div class="stat-tiles">
+          <div class="stat-tile">
+            <div class="stat-tile-icon">🌌</div>
+            <div>
+              <div class="stat-tile-val">${nightFeeds.length} feeds · ${nightSleeps.length} sleeps</div>
+              <div class="stat-tile-label">00:00 AM – 07:00 AM (Night)</div>
+            </div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-tile-icon">☀️</div>
+            <div>
+              <div class="stat-tile-val">${dayFeeds.length} feeds · ${daySleeps.length} naps</div>
+              <div class="stat-tile-label">07:00 AM – 00:00 AM (Day)</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    const grid = document.getElementById("routineGridChart");
+    const labels = document.getElementById("routineDaysLabel");
+    let colsHtml = "", lblHtml = "";
+
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const dStr = d.toDateString();
+      const isSelected = (dStr === selectedRoutineDate);
+      const { start, end } = getSleepDayBounds(d);
+
+      const windowLogs = logs.filter(l => l.timestamp >= start && l.timestamp < end);
+
+      // Night Wakings Logic
+      let dayFeedsN = 0, dayDiaperN = 0, nightWakingN = 0;
+      windowLogs.forEach(l => {
+        const h = new Date(l.timestamp).getHours();
+        const isNight = h >= 0 && h < 7;
+        if (l.type === 'feed' || l.type === 'food') {
+          if (isNight) nightWakingN++; else dayFeedsN++;
+        }
+        if (l.type === 'diaper') {
+          if (isNight) nightWakingN++; else dayDiaperN++;
+        }
+      });
+      const sleepN = countSleepSessions(d);
+      const total = dayFeedsN + dayDiaperN + sleepN + nightWakingN;
+
+      let segs = "";
+      if (total > 0) {
+        segs = `
+          <div class="rseg rseg-sleep" style="height:${(sleepN / total * 100)}%">${sleepN > 0 ? `<span class="rseg-count">${sleepN}</span>` : ''}</div>
+          <div class="rseg rseg-night" style="height:${(nightWakingN / total * 100)}%">${nightWakingN > 0 ? `<span class="rseg-count">${nightWakingN}</span>` : ''}</div>
+          <div class="rseg rseg-feed" style="height:${(dayFeedsN / total * 100)}%">${dayFeedsN > 0 ? `<span class="rseg-count">${dayFeedsN}</span>` : ''}</div>
+          <div class="rseg rseg-diaper" style="height:${(dayDiaperN / total * 100)}%">${dayDiaperN > 0 ? `<span class="rseg-count">${dayDiaperN}</span>` : ''}</div>`;
+      }
+
+      colsHtml += `
+        <div class="routine-col ${isSelected ? 'active' : ''} ${total === 0 ? 'empty-day' : ''}" onclick="inspectDayRoutine('${dStr}', this)">
+          ${segs}
+        </div>`;
+
+      const dayNum = String(d.getDate()).padStart(2, '0');
+      const monthNum = String(d.getMonth() + 1).padStart(2, '0');
+      lblHtml += `<span style="text-align:center;">${dayNum}/${monthNum}</span>`;
+    }
+    grid.innerHTML = colsHtml;
+    labels.innerHTML = lblHtml;
+
+    inspectDayRoutine(selectedRoutineDate, null);
+    renderMoodHealthSummary();
+    renderDailySummary();
+  }
+
+  function inspectDayRoutine(dateString, colEl) {
+    selectedRoutineDate = dateString;
+    if (colEl) {
+      document.querySelectorAll(".routine-col").forEach(c => c.classList.remove("active"));
+      colEl.classList.add("active");
+      renderReports();
+      return;
+    }
+    const d = new Date(dateString);
+    const { start, end } = getSleepDayBounds(d);
+    const logs = (cachedData && cachedData.logs) ? Object.values(cachedData.logs).filter(l => l.timestamp >= start && l.timestamp < end) : [];
+
+    let dayFeedsN = 0, dayDiaperN = 0, nightWakingN = 0;
+    logs.forEach(l => {
+      const h = new Date(l.timestamp).getHours();
+      const isNight = h >= 0 && h < 7;
+      if (l.type === 'feed' || l.type === 'food') { if (isNight) nightWakingN++; else dayFeedsN++; }
+      if (l.type === 'diaper') { if (isNight) nightWakingN++; else dayDiaperN++; }
+    });
+    const sleepCount = countSleepSessions(d);
+
+    document.getElementById("inspectDateTitle").innerText = `07:00 AM Cycle Breakdown (${dateString})`;
+    document.getElementById("inspectDateDetails").innerHTML = `
+      <div style="display:flex; justify-content:space-between; margin-top:6px; font-weight:700; font-size:12px;">
+        <span style="color:var(--primary);">🍼 ${dayFeedsN} Feeds</span>
+        <span style="color:var(--night-waking);">🌌 ${nightWakingN} N/Wakings</span>
+        <span style="color:#007AFF;">💧 ${dayDiaperN} Diapers</span>
+        <span style="color:var(--accent-green);">🌙 ${sleepCount} Sleeps</span>
+      </div>`;
+  }
+
+  function generateWeeklyReport() {
+    if (!cachedData || !cachedData.logs) return;
+    const logs = Object.values(cachedData.logs);
+    const sevenDaysAgo = Date.now() - (7 * 86400000);
+    const weekLogs = logs.filter(l => l.timestamp >= sevenDaysAgo);
+
+    const feedLogs = weekLogs.filter(l => l.type === 'feed' || l.type === 'food');
+    const diaperLogs = weekLogs.filter(l => l.type === 'diaper');
+    const validSleeps = extractValidSleepSessions().filter(s => s.start >= sevenDaysAgo);
+
+    let totalBottleVol = 0;
+    feedLogs.forEach(f => {
+      const match = (f.detail || "").match(/(\d+)\s*ml/);
+      if (match) totalBottleVol += parseInt(match[1]);
+    });
+    const avgDailyVol = Math.round(totalBottleVol / 7);
+
+    const reportEl = document.getElementById("weeklyReportSummaryContent");
+    if (!reportEl) return;
+
+    const recHeader = t("clinical_rec_title", { name: getBabyName() });
+
+    reportEl.innerHTML = `
+      <div class="stat-tiles" style="margin-bottom:12px;">
+        <div class="stat-tile">
+          <div class="stat-tile-icon">🍼</div>
+          <div>
+            <div class="stat-tile-val">${feedLogs.length}</div>
+            <div class="stat-tile-label">Feeds (~${(feedLogs.length/7).toFixed(1)}/d)</div>
+          </div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-tile-icon">🥛</div>
+          <div>
+            <div class="stat-tile-val">${avgDailyVol} ml</div>
+            <div class="stat-tile-label">Avg Daily Intake</div>
+          </div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-tile-icon">💧</div>
+          <div>
+            <div class="stat-tile-val">${diaperLogs.length}</div>
+            <div class="stat-tile-label">Nappies (~${(diaperLogs.length/7).toFixed(1)}/d)</div>
+          </div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-tile-icon">🌙</div>
+          <div>
+            <div class="stat-tile-val">${validSleeps.length}</div>
+            <div class="stat-tile-label">Sleep Sessions</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="background:var(--card-sub); border-radius:14px; padding:12px; border:1px solid var(--border);">
+        <b class="single-line-fit" style="color:var(--accent-green); font-size:clamp(11px, 3.2vw, 13px);">${recHeader}</b>
+        <ul style="padding-left:18px; margin-top:6px; color:var(--text); font-size:12px; line-height:1.55;">
+          <li><b>Hydration:</b> Averaging ${(diaperLogs.length/7).toFixed(1)} nappies/day (target 6+ wet nappies).</li>
+          <li><b>Formula & 2h–3h Feeds:</b> 120–180ml per feed (1 scoop per 30ml water), totaling 750–900ml per 24h.</li>
+          <li><b>Sleep & Wake Windows:</b> 75–110m awake windows; overnight sleeps (22:00–07:00) tracked with night feeds.</li>
+        </ul>
+      </div>
+    `;
+  }
+
+  function pushLog(type, icon, title, detail, timestamp, notes) {
+    const ts = timestamp || Date.now();
+    rootRef.child("logs").push({
+      type, icon, title, detail, notes: notes || "", by: currentRole, timestamp: ts
+    });
+
+    if (PUSH_WORKER_URL && !PUSH_WORKER_URL.includes("YOUR-SUBDOMAIN")) {
+      fetch(`${PUSH_WORKER_URL}/notify-partner`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          senderDeviceId: deviceId,
+          title: `${icon} ${currentRole} logged ${title}`,
+          body: `${detail}${notes ? " — " + notes : ""}`,
+          tag: `partner-${type}-${ts}`
+        })
+      }).catch(() => {});
+    }
+  }
+
+  function saveMedLog() {
+    const m = document.getElementById("medName").value || "Medication";
+    const notes = document.getElementById("medNotes").value;
+    const remindSelect = document.getElementById("medRemindSelect");
+    const remindHrs = remindSelect ? parseFloat(remindSelect.value) : 0;
+    
+    const ts = Date.now();
+    pushLog("med", "💊", "Medication", m, ts, notes);
+
+    if (remindHrs > 0) {
+      const dueTs = ts + (remindHrs * 3600000);
+      rootRef.child("push_state/med_reminder_ts").set(dueTs);
+      rootRef.child("push_state/med_name").set(m);
+      showPartnerToast("Medication Logged", `Reminder set for ${remindHrs} hours`);
+    }
+
+    closeModals();
+  }
+
+  function updateMonthCountdown() {
+    const now = new Date();
+    let target = new Date(now.getFullYear(), now.getMonth(), 12);
+    if (now.getDate() > 12) target = new Date(now.getFullYear(), now.getMonth() + 1, 12);
+    const monthsOld = (target.getFullYear() - 2026) * 12 + (target.getMonth() - 7);
+    const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const targetMidnight = new Date(target.getFullYear(), target.getMonth(), target.getDate()).getTime();
+    const diffDays = Math.round((targetMidnight - todayMidnight) / 86400000);
+    
+    const daysOld = Math.max(0, Math.floor((now - BIRTH_DATE) / 86400000));
+    const ageStr = `${Math.floor(daysOld/7)} weeks • ${daysOld % 7} days old`;
+
+    const titleText = diffDays === 0 ? `🎂 Happy ${monthsOld} Months, ${getBabyName()}!` : `⏳ ${getBabyName()} turns ${monthsOld}M in ${diffDays}d`;
+    const pillText = diffDays === 0 ? "Today!" : `${diffDays}d`;
+
+    if (document.getElementById("countdownTitle")) document.getElementById("countdownTitle").innerText = titleText;
+    if (document.getElementById("countdownSub")) document.getElementById("countdownSub").innerText = ageStr;
+    if (document.getElementById("countdownPill")) document.getElementById("countdownPill").innerText = pillText;
+  }
+
+  function renderMoodHealthSummary() {
+    const el = document.getElementById("moodHealthSummary");
+    if (!el) return;
+    const logs = (cachedData && cachedData.logs) ? Object.values(cachedData.logs) : [];
+    const weekAgo = Date.now() - 7 * 86400000;
+    const moods = logs.filter(l => l.type === "mood" && l.timestamp >= weekAgo);
+    const temps = logs.filter(l => l.type === "temp" && l.timestamp >= weekAgo);
+    if (!moods.length && !temps.length) {
+      el.innerHTML = "No mood or temperature logs in the last 7 days.";
+      return;
+    }
+    el.innerHTML = `🌡️ Temps logged: <b>${temps.length}</b> • 😊 Mood logs: <b>${moods.length}</b>`;
+  }
+
+  function buildDailySummaryText() {
+    const logs = (cachedData && cachedData.logs) ? Object.values(cachedData.logs) : [];
+    const dayStr = selectedRoutineDate;
+    const dayLogs = logs.filter(l => new Date(l.timestamp).toDateString() === dayStr);
+    const feeds = dayLogs.filter(l => l.type === "feed" || l.type === "food");
+    const diapers = dayLogs.filter(l => l.type === "diaper");
+    const sleeps = countSleepSessions(new Date(dayStr));
+    return `👶 ${getBabyName()} — ${dayStr}\n🍼 Feeds: ${feeds.length}\n💧 Diapers: ${diapers.length}\n🌙 Sleep sessions (07:00 cycle): ${sleeps}`;
+  }
+
+  function renderDailySummary() {
+    const el = document.getElementById("dailySummaryContent");
+    if (el) el.innerText = buildDailySummaryText();
+  }
+  function shareDailySummary() { openModal("shareSummaryModal"); }
+  function shareSummaryRange(range) {
+    closeModals();
+    const text = buildDailySummaryText();
+    if (navigator.share) navigator.share({ title: `${getBabyName()} Summary`, text }).catch(() => {});
+    else if (navigator.clipboard) navigator.clipboard.writeText(text);
+  }
+
+  function saveGeminiApiKey(key) { localStorage.setItem("gemini_api_key", key.trim()); }
+  function askAiPreSet(q) { document.getElementById("aiPromptInput").value = q; submitGeminiQuery(); }
+  async function submitGeminiQuery() {
+    const prompt = document.getElementById("aiPromptInput").value.trim();
+    if (!prompt) return;
+    const key = localStorage.getItem("gemini_api_key") || document.getElementById("geminiApiKeyInput").value.trim();
+    const resBox = document.getElementById("aiResponseBox");
+    resBox.style.display = "block";
+    if (!key) {
+      resBox.innerHTML = `<b>NHS Guidance for ${getBabyName()}:</b> Waking every 2–3 hours for feeds is very common. Ensure 1 level scoop of formula per 30ml of water and keep wake windows around 75–110 minutes.`;
+      return;
+    }
+    resBox.innerHTML = "Consulting pediatric assistant...";
+    try {
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${key}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts: [{ text: `Baby name: ${getBabyName()} (12 weeks old). Answer concisely with UK NHS Red Book guidance: ${prompt}` }] }] })
+      });
+      const data = await response.json();
+      resBox.innerHTML = (data.candidates?.[0]?.content?.parts?.[0]?.text || "Check API key.").replace(/\n/g, "<br>");
+    } catch (e) {
+      resBox.innerHTML = "Connection error.";
+    }
+  }
+
+  function initRemindersState() {
+    ["remind_feed", "remind_med", "remind_diaper", "remind_wake", "remind_milestone", "remind_vaccine"].forEach(id => {
+      const saved = localStorage.getItem(id);
+      const el = document.getElementById(id);
+      if (el && saved !== null) el.checked = (saved === "true");
+    });
+  }
+  function saveReminderState(id, isChecked) { localStorage.setItem(id, isChecked.toString()); }
+  function togglePauseAllReminders() {
+    remindersPaused = !remindersPaused;
+    localStorage.setItem("reminders_paused", remindersPaused.toString());
+    ["remind_feed", "remind_med", "remind_diaper", "remind_wake", "remind_milestone", "remind_vaccine"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) { el.checked = !remindersPaused; saveReminderState(id, el.checked); }
+    });
+    document.getElementById("pauseAllBtn").innerText = remindersPaused ? "▶️ Resume All" : "⏸️ Pause All";
+  }
+
+  function selectRole(r) {
+    currentRole = r;
+    localStorage.setItem("parent_role", currentRole);
+    document.getElementById("roleBadge").innerText = currentRole;
+    ["Dad", "Mom", "Caregiver"].forEach(role => {
+      const chip = document.getElementById(`chipRole${role}`);
+      if (chip) chip.classList.toggle("active", role === currentRole);
+    });
+  }
+
+  function toggleNightMode() {
+    const isLight = document.body.classList.toggle("light-mode");
+    localStorage.setItem("light_mode_pref", isLight.toString());
+    document.getElementById("nightModeIcon").innerText = isLight ? "🌙" : "☀️";
+  }
+
+  let isInitialLoad = true;
+  rootRef.on("value", (snapshot) => {
+    const val = snapshot.val() || {};
+    if (val.baby_name) {
+      babyName = val.baby_name;
+      localStorage.setItem("baby_name", babyName);
+    }
+    if (!isInitialLoad && cachedData && val.logs) {
+      const oldKeys = Object.keys(cachedData.logs || {});
+      const newKeys = Object.keys(val.logs || {});
+      if (newKeys.length > oldKeys.length) {
+        const latestKey = newKeys[newKeys.length - 1];
+        const latest = val.logs[latestKey];
+        if (latest && latest.by !== currentRole) {
+          sendLockscreenNotification(
+            `${latest.icon || "🔔"} ${latest.by} logged ${latest.title}`,
+            `${latest.detail} • just now`,
+            `partner-log-${latestKey}`
+          );
+        }
+      }
+    }
+    isInitialLoad = false;
+    cachedData = val;
+    applyTranslations();
+  });
+
+  initFormulaMonthSelect();
+  selectRole(currentRole);
+  applyTranslations();
+</script>
+</body>
+</html>

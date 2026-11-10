@@ -1,0 +1,16 @@
+{
+  "name": "Kayla - Baby Feeding & Growth Tracker",
+  "short_name": "Kayla Tracker",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#14110E",
+  "theme_color": "#14110E",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3081/3081905.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
