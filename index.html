@@ -479,35 +479,52 @@
       border-color: var(--primary);
     }
 
-    /* Countdown Box */
+    /* Countdown Box (Matches Awake Window Card Style) */
     .countdown-box {
-      background: var(--card-sub);
-      border: 1px solid var(--primary-border);
-      border-radius: 16px;
-      padding: 11px 14px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 15px 16px;
       margin-bottom: 13px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      box-shadow: 0 3px 14px rgba(0, 0, 0, 0.04);
       cursor: pointer;
     }
     .countdown-left {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 11px;
       min-width: 0;
-      flex: 1;
+    }
+    .countdown-pills-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
     }
     .countdown-pill {
+      flex: 1 1 0;
+      min-width: 0;
       background: var(--primary);
       color: #fff;
-      font-weight: 800;
-      font-size: 11.5px;
-      padding: 4px 10px;
-      border-radius: 11px;
+      font-weight: 700;
+      font-size: 12.5px;
+      padding: 9px 10px;
+      border-radius: 12px;
       white-space: nowrap;
-      flex-shrink: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      border: 1px solid transparent;
+    }
+    .countdown-pill.age-pill {
+      background: var(--btn-secondary-bg);
+      color: var(--text);
+      border-color: var(--border);
     }
 
     /* Pure Icon-Only Action Grid (Language Independent) */
@@ -1220,15 +1237,15 @@
     <!-- Month Countdown Banner Widget + Age -->
     <div class="countdown-box" onclick="openTabByName('milestones')">
       <div class="countdown-left">
-        <span style="font-size:21px;">🎂</span>
+        <span style="font-size:24px; flex-shrink:0;">🎂</span>
         <div style="min-width:0; flex:1;">
-          <div class="single-line-fit" style="font-weight:700; font-size:12.5px;" id="countdownTitle">Calculating milestone...</div>
-          <div class="single-line-fit" style="font-size:11px; color:var(--text-muted);" id="countdownSub">Next milestone on the 12th</div>
+          <div class="single-line-fit" style="font-weight:700; font-size:14px;" id="countdownTitle">Calculating milestone...</div>
+          <div class="single-line-fit" style="font-size:11.5px; color:var(--text-muted); margin-top:2px;" id="countdownSub">Next milestone on the 12th</div>
         </div>
       </div>
-      <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
-        <div class="countdown-pill" id="ageDisplayPill" style="background:var(--secondary); color:#fff; font-size:10.5px;">-- weeks</div>
-        <div class="countdown-pill" id="countdownPill">-- Days</div>
+      <div class="countdown-pills-row">
+        <div class="countdown-pill age-pill" id="ageDisplayPill">👶 --w --d</div>
+        <div class="countdown-pill" id="countdownPill">⏳ --d</div>
       </div>
     </div>
 
@@ -2931,7 +2948,16 @@
       // Ensure sw.js is registered & active
       let reg = swRegistration || await navigator.serviceWorker.getRegistration("./");
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js", { scope: "./" });
+        // Verify sw.js is actually reachable with JS content-type for clearer error reporting
+        const swProbe = await fetch("./sw.js", { cache: "no-store" }).catch(() => null);
+        if (!swProbe || !swProbe.ok) {
+          throw new Error(`sw.js returned HTTP ${swProbe ? swProbe.status : "network error"} at ${new URL("./sw.js", location.href).href}. Make sure sw.js (lowercase) is uploaded in the exact same root folder as index.html on Netlify/GitHub.`);
+        }
+        const swType = (swProbe.headers.get("content-type") || "").toLowerCase();
+        if (swType.includes("text/html")) {
+          throw new Error(`sw.js returned HTML instead of JavaScript at ${new URL("./sw.js", location.href).href}. Make sure sw.js is deployed in the same folder as index.html and not redirected to index.html.`);
+        }
+        reg = await navigator.serviceWorker.register("./sw.js", { scope: "./", updateViaCache: "none" });
       }
       reg = await navigator.serviceWorker.ready;
       swRegistration = reg;
@@ -4618,9 +4644,9 @@
     const diffDays = Math.round((targetMidnight - todayMidnight) / 86400000);
     const dateStr = target.toLocaleDateString("en-GB", { day: 'numeric', month: 'short', year: 'numeric' });
 
-    const titleText = diffDays === 0 ? `🎂 Happy ${monthsOld} Months, ${getBabyName()}!` : `⏳ ${getBabyName()} turns ${monthsOld} Months`;
+    const titleText = diffDays === 0 ? `Happy ${monthsOld} Months, ${getBabyName()}!` : `${getBabyName()} turns ${monthsOld} Months`;
     const subText = `Milestone date: ${dateStr}`;
-    const pillText = diffDays === 0 ? "Today!" : `${diffDays}d`;
+    const pillText = diffDays === 0 ? "🎉 Today!" : `⏳ ${diffDays}d left`;
 
     if (document.getElementById("countdownTitle")) document.getElementById("countdownTitle").innerText = titleText;
     if (document.getElementById("countdownSub")) document.getElementById("countdownSub").innerText = subText;
@@ -4631,7 +4657,7 @@
     const now = new Date();
     const days = Math.max(0, Math.floor((now - BIRTH_DATE) / 86400000));
     const ageEl = document.getElementById("ageDisplayPill");
-    if (ageEl) ageEl.innerText = `${Math.floor(days/7)}w ${days % 7}d`;
+    if (ageEl) ageEl.innerText = `👶 ${Math.floor(days/7)}w ${days % 7}d`;
   }
 
   function renderMoodHealthSummary() {
@@ -4885,7 +4911,7 @@
   // Register True Browser Service Worker for iOS Push Notifications
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", function() {
-      navigator.serviceWorker.register("./sw.js", { scope: "./" }).then(function(registration) {
+      navigator.serviceWorker.register("./sw.js", { scope: "./", updateViaCache: "none" }).then(function(registration) {
         swRegistration = registration;
         registration.update().catch(() => {});
         updatePushStatusUI();
