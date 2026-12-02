@@ -1,8 +1,12 @@
 {
+  "id": "./",
   "name": "Kayla - Baby Feeding & Growth Tracker",
   "short_name": "Kayla Tracker",
+  "description": "Baby feeding, sleep, growth, formula spend, and NHS Red Book milestone tracker.",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#14110E",
   "theme_color": "#14110E",
   "icons": [
@@ -10,7 +14,13 @@
       "src": "https://cdn-icons-png.flaticon.com/512/3081/3081905.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3081/3081905.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
