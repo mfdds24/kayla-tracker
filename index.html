@@ -935,15 +935,15 @@
     }
     .print-only-header { display: none; }
 
-    /* Bottom Navigation Bar */
+    /* Bottom Navigation Bar (8 Tabs) */
     .bottom-tab-bar {
       position: fixed;
       bottom: 0; left: 0; width: 100%;
       background: var(--card-bg);
       border-top: 1px solid var(--border);
-      padding: 7px 6px calc(var(--safe-bottom) + 6px);
+      padding: 7px 3px calc(var(--safe-bottom) + 6px);
       display: grid;
-      grid-template-columns: repeat(7, 1fr);
+      grid-template-columns: repeat(8, 1fr);
       z-index: 99;
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
@@ -955,9 +955,10 @@
       gap: 2px;
       color: var(--text-muted);
       cursor: pointer;
-      font-size: 9.5px;
+      font-size: 8.8px;
       font-weight: 700;
       min-width: 0;
+      padding: 0 1px;
     }
     .tab-item > div:last-child {
       white-space: nowrap;
@@ -967,7 +968,164 @@
     }
     .tab-item.active { color: var(--primary); }
     .tab-item.active .tab-icon { animation: tabPop 0.35s ease; }
-    .tab-icon { font-size: 18px; line-height: 1.1; }
+    .tab-icon { font-size: 17px; line-height: 1.1; }
+
+    /* Daily Baby Exercise Tab Styles */
+    .stage-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 2px 0 8px;
+      margin-bottom: 4px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .stage-chip {
+      flex: 0 0 auto;
+      background: var(--card-sub);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 7px 11px;
+      border-radius: 13px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .stage-chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .stage-chip.current-age:not(.active) {
+      border-color: var(--accent-green);
+      color: var(--accent-green);
+    }
+    .body-zones-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .body-zone-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--card-sub);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+    .body-zone-pill.done {
+      background: var(--accent-green-soft);
+      border-color: rgba(76, 217, 100, 0.45);
+      color: var(--accent-green);
+    }
+    .exercise-card {
+      background: var(--card-sub);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 10px;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .exercise-card.completed {
+      border-color: rgba(76, 217, 100, 0.5);
+      background: linear-gradient(135deg, var(--accent-green-soft), var(--card-sub) 80%);
+    }
+    .exercise-card-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+    }
+    .exercise-icon-box {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 21px;
+      flex-shrink: 0;
+    }
+    .exercise-meta-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 4px;
+    }
+    .ex-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 8px;
+      background: var(--card-bg);
+      color: var(--primary);
+      border: 1px solid var(--primary-border);
+    }
+    .ex-badge.body-tag {
+      color: var(--secondary);
+      border-color: rgba(179, 136, 255, 0.35);
+    }
+    .exercise-desc {
+      font-size: 12.2px;
+      line-height: 1.5;
+      color: var(--text);
+      margin-top: 9px;
+    }
+    .exercise-benefit {
+      font-size: 11.2px;
+      line-height: 1.45;
+      color: var(--text-muted);
+      margin-top: 6px;
+      padding: 7px 9px;
+      border-radius: 10px;
+      background: var(--card-bg);
+      border-left: 3px solid var(--accent-green);
+    }
+    .exercise-action-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 11px;
+      padding-top: 9px;
+      border-top: 1px solid var(--border);
+    }
+    .exercise-action-btn {
+      flex: 1 1 0;
+      min-width: 0;
+      padding: 9px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 11px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .exercise-action-btn.timer-running {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+    }
+    .exercise-action-btn.done-btn {
+      background: var(--accent-green);
+      border-color: var(--accent-green);
+      color: #fff;
+    }
 
     /* Form Controls & Modals */
     .chips-group { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 11px; }
@@ -1460,6 +1618,70 @@
     </div>
   </div>
 
+  <!-- ================= TAB 3B: DAILY BABY EXERCISE & ACTIVE PLAY ================= -->
+  <div id="tab-exercise" class="tab-page" style="display:none;">
+    <div class="section-header">
+      <div class="sh-icon">🤸</div>
+      <div style="min-width:0; flex:1;">
+        <div class="sh-title" data-i18n="exercise_title">Daily Baby Exercise</div>
+        <div class="sh-sub"><span data-baby-name>Kayla</span> • <span data-i18n="exercise_sub">NHS & AAP full-body play by month</span></div>
+      </div>
+    </div>
+
+    <!-- Daily Active Play Progress & Full-Body Coverage Card -->
+    <div class="card">
+      <div class="card-title">
+        <span data-i18n="exercise_daily_goal">TODAY'S ACTIVE PLAY PROGRESS</span>
+        <span id="exerciseProgressBadge" style="font-size:11.5px; color:var(--accent-green); font-weight:800;">0 / 6 Done</span>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:6px;">
+        <div style="font-size:13px; font-weight:700; color:var(--text);" id="exerciseStageBanner">Recommended for your baby's age</div>
+        <div style="font-size:12px; font-weight:700; color:var(--primary);" id="exerciseTodayMins">0 mins today</div>
+      </div>
+
+      <div style="height:7px; background:var(--card-sub); border-radius:7px; overflow:hidden; margin-bottom:10px;">
+        <div id="exerciseProgressBar" style="height:100%; width:0%; background:var(--accent-green); border-radius:7px; transition:width 0.3s ease;"></div>
+      </div>
+
+      <div style="font-size:10.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.4px;" data-i18n="exercise_body_focus">FULL-BODY COVERAGE TODAY</div>
+      <div class="body-zones-grid" id="exerciseBodyZones"></div>
+    </div>
+
+    <!-- Age Stage Selector (Auto-selects Baby's Current Month) -->
+    <div class="card" style="padding:13px 14px;">
+      <div class="card-title" style="margin-bottom:8px;">
+        <span>AGE-SPECIFIC CLINICAL PLAN (0–12M+)</span>
+        <button class="btn btn-secondary" style="flex:none; padding:3px 9px; font-size:10.5px;" onclick="selectBabyCurrentExerciseStage()">🎯 Baby's Age</button>
+      </div>
+      <div class="stage-strip" id="exerciseStageStrip"></div>
+      <div style="font-size:11.5px; color:var(--text-muted); line-height:1.45;" id="exerciseStageGoalNote"></div>
+    </div>
+
+    <!-- Interactive Daily Exercise Cards -->
+    <div class="card">
+      <div class="card-title">
+        <span id="exerciseListHeading">RECOMMENDED DAILY ACTIVITIES</span>
+        <button class="btn btn-secondary" style="flex:none; padding:3px 9px; font-size:10.5px;" onclick="openModal('exerciseModal')">+ Custom</button>
+      </div>
+      <div id="exercisePlanContainer"></div>
+    </div>
+
+    <!-- Clinical Safety & Pediatric Guidelines -->
+    <div class="card">
+      <div class="card-title">
+        <span data-i18n="exercise_safety_title">🩺 CLINICAL SAFETY GUIDELINES (NHS / AAP)</span>
+      </div>
+      <ul style="padding-left:18px; font-size:12px; line-height:1.6; color:var(--text-muted);">
+        <li><b style="color:var(--text);">Always Supervised & Flat Surface:</b> Perform all exercises awake on a clean, firm play mat on the floor — never unattended on a bed or sofa.</li>
+        <li><b style="color:var(--text);">After-Feed Timing:</b> Wait 20–30 minutes after a bottle/feed before tummy time or leg bicycles to prevent spit-up.</li>
+        <li><b style="color:var(--text);">Follow Baby's Cues:</b> Short, happy sessions (even 2–3 minutes at a time) build strength better than pushing through crying or tiredness.</li>
+        <li><b style="color:var(--text);">Back to Sleep, Tummy to Play:</b> Always place baby on their back to sleep; tummy time is strictly for awake, supervised play.</li>
+        <li><b style="color:var(--text);">Red Book Check-in:</b> Speak with your Health Visitor or GP if baby consistently turns head only one way, feels unusually stiff/floppy, or shows pain during gentle movement.</li>
+      </ul>
+    </div>
+  </div>
+
   <!-- ================= TAB 4: FORMULA SPEND TRACKER ================= -->
   <div id="tab-formula" class="tab-page" style="display:none;">
     <div class="section-header">
@@ -1707,6 +1929,10 @@
   <div class="tab-item" id="tabbtn-reports" onclick="switchTab('reports', this)">
     <div class="tab-icon">📊</div>
     <div data-i18n="nav_insights">Insights</div>
+  </div>
+  <div class="tab-item" id="tabbtn-exercise" onclick="switchTab('exercise', this)">
+    <div class="tab-icon">🤸</div>
+    <div data-i18n="nav_exercise">Play</div>
   </div>
   <div class="tab-item" id="tabbtn-formula" onclick="switchTab('formula', this)">
     <div class="tab-icon">💷</div>
@@ -2480,7 +2706,13 @@
       nav_today: "Today",
       nav_calendar: "Calendar",
       nav_insights: "Insights",
+      nav_exercise: "Play",
       nav_formula: "Formula",
+      exercise_title: "Daily Baby Exercise",
+      exercise_sub: "NHS & AAP full-body play by month",
+      exercise_daily_goal: "TODAY'S ACTIVE PLAY PROGRESS",
+      exercise_body_focus: "FULL-BODY COVERAGE TODAY",
+      exercise_safety_title: "🩺 CLINICAL SAFETY GUIDELINES (NHS / AAP)",
       nav_milestones: "Red Book",
       nav_memories: "Photos",
       nav_reminders: "Alerts",
@@ -2549,7 +2781,13 @@
       nav_today: "Hoje",
       nav_calendar: "Agenda",
       nav_insights: "Análise",
+      nav_exercise: "Ativo",
       nav_formula: "Fórmula",
+      exercise_title: "Exercícios Diários do Bebé",
+      exercise_sub: "Atividade clínica de corpo inteiro por mês",
+      exercise_daily_goal: "PROGRESSO ATIVO DE HOJE",
+      exercise_body_focus: "ZONAS DO CORPO TRABALHADAS HOJE",
+      exercise_safety_title: "🩺 SEGURANÇA CLÍNICA (NHS / AAP)",
       nav_milestones: "Marcos",
       nav_memories: "Fotos",
       nav_reminders: "Alertas",
@@ -2618,7 +2856,13 @@
       nav_today: "Hoy",
       nav_calendar: "Agenda",
       nav_insights: "Informes",
+      nav_exercise: "Juego",
       nav_formula: "Fórmula",
+      exercise_title: "Ejercicio Diario del Bebé",
+      exercise_sub: "Juego clínico de cuerpo completo por mes",
+      exercise_daily_goal: "PROGRESO ACTIVO DE HOY",
+      exercise_body_focus: "ZONAS DEL CUERPO TRABAJADAS HOY",
+      exercise_safety_title: "🩺 GUÍA CLÍNICA DE SEGURIDAD (NHS / AAP)",
       nav_milestones: "Hitos",
       nav_memories: "Fotos",
       nav_reminders: "Alertas",
@@ -2687,7 +2931,13 @@
       nav_today: "Jour",
       nav_calendar: "Agenda",
       nav_insights: "Bilans",
+      nav_exercise: "Éveil",
       nav_formula: "Budget",
+      exercise_title: "Éveil & Exercices Bébé",
+      exercise_sub: "Activités cliniques corps entier par mois",
+      exercise_daily_goal: "PROGRÈS ACTIF DU JOUR",
+      exercise_body_focus: "ZONES DU CORPS TRAVAILLÉES",
+      exercise_safety_title: "🩺 CONSIGNES CLINIQUES DE SÉCURITÉ",
       nav_milestones: "Étapes",
       nav_memories: "Photos",
       nav_reminders: "Alertes",
@@ -2758,6 +3008,7 @@
       generateWeeklyReport();
       renderReports();
       renderFormulaTab();
+      renderExerciseTab();
     }
   }
 
@@ -3235,6 +3486,649 @@
   ];
 
   // ============================================================================
+  // 4B. CLINICALLY RECOMMENDED DAILY BABY EXERCISE PLAN BY MONTH (NHS / AAP / WHO)
+  // ============================================================================
+  const EXERCISE_BODY_ZONES = [
+    { key: "neck_back", label: "🧠 Neck & Back" },
+    { key: "arms_hands", label: "💪 Arms & Hands" },
+    { key: "legs_hips", label: "🦵 Legs & Hips" },
+    { key: "core_balance", label: "🌀 Core & Balance" },
+    { key: "vision_sensory", label: "👀 Vision & Sensory" }
+  ];
+
+  const CLINICAL_EXERCISE_STAGES = [
+    {
+      id: "m0_2",
+      label: "0–2m",
+      title: "0–2 Months • Newborn Foundations",
+      minMonths: 0,
+      maxMonths: 2,
+      dailyGoalNote: "NHS / AAP Target: 10–15 mins total gentle tummy time split into 1–3 min sessions throughout the day, plus visual & gentle limb play.",
+      exercises: [
+        {
+          id: "ex_0_tummy",
+          icon: "🐢",
+          title: "Chest-to-Chest / Mat Tummy Time",
+          zone: "neck_back",
+          bodyArea: "Neck, Shoulders & Upper Back",
+          durationLabel: "2–3 mins · 3–4×/day",
+          defaultMins: 3,
+          howTo: "Lie slightly reclined with baby tummy-down on your chest, or on a firm floor mat with a rolled muslin under baby's chest. Talk softly so baby lifts their head toward your voice.",
+          benefit: "Builds early cervical/neck stability, upper-back strength, and helps prevent flat head spots (plagiocephaly)."
+        },
+        {
+          id: "ex_0_vision",
+          icon: "👀",
+          title: "High-Contrast 180° Visual Tracking",
+          zone: "vision_sensory",
+          bodyArea: "Eyes, Neck Rotation & Brain",
+          durationLabel: "2–3 mins · 2×/day",
+          defaultMins: 3,
+          howTo: "Hold a black-and-white card or your smiling face 20–30 cm from baby's eyes. Slowly glide left to right so both eyes and head follow smoothly to each side.",
+          benefit: "Strengthens bilateral neck turning (prevents side preference) and stimulates optic-nerve focus."
+        },
+        {
+          id: "ex_0_bicycle",
+          icon: "🚲",
+          title: "Gentle Newborn Bicycle Legs",
+          zone: "legs_hips",
+          bodyArea: "Hips, Legs & Tummy Digestion",
+          durationLabel: "2 mins · 2×/day",
+          defaultMins: 2,
+          howTo: "With baby happily on their back, hold ankles gently and move legs in slow, soft pedalling circles without forcing knee extension.",
+          benefit: "Encourages healthy hip joint mobility, lower-body awareness, and naturally eases trapped wind."
+        },
+        {
+          id: "ex_0_grasp",
+          icon: "✋",
+          title: "Finger Grasp & Gentle Arm Open",
+          zone: "arms_hands",
+          bodyArea: "Hands, Wrists & Arms",
+          durationLabel: "2 mins · 2×/day",
+          defaultMins: 2,
+          howTo: "Stroke the palm of each hand with your finger or a soft rattle to invite gripping. Gently open baby's arms wide like a hug and bring hands together at chest midline.",
+          benefit: "Develops palmar grasp strength, shoulder flexibility, and early hand-to-midline coordination."
+        },
+        {
+          id: "ex_0_sidelying",
+          icon: "🌀",
+          title: "Supported Side-Lying Play",
+          zone: "core_balance",
+          bodyArea: "Core, Trunk & Both Sides",
+          durationLabel: "3 mins each side",
+          defaultMins: 3,
+          howTo: "Place baby gently on one side on a play mat with a rolled towel tucked behind their back for support. Place a soft toy in front so hands meet easily, then switch sides.",
+          benefit: "Activates oblique core muscles, relieves pressure on the back of the head, and introduces early weight-shifting."
+        },
+        {
+          id: "ex_0_kicks",
+          icon: "🦶",
+          title: "Barefoot Sensory Foot-Press",
+          zone: "legs_hips",
+          bodyArea: "Feet, Ankles & Leg Extensors",
+          durationLabel: "2 mins · 2×/day",
+          defaultMins: 2,
+          howTo: "Place your warm palms flat against the soles of baby's bare feet while on their back. Let baby push back against your hands playfully.",
+          benefit: "Activates lower-leg push reflexes, ankle proprioception, and tactile foot-nerve development."
+        }
+      ]
+    },
+    {
+      id: "m3_4",
+      label: "3–4m",
+      title: "3–4 Months • Head Control & Rolling Prep",
+      minMonths: 2.5,
+      maxMonths: 4.5,
+      dailyGoalNote: "NHS / AAP Target: 20–30 mins cumulative tummy time per day (broken into 5–10 min sessions) plus bilateral reaching, kicking, and side-to-side rolling practice.",
+      exercises: [
+        {
+          id: "ex_3_tummy",
+          icon: "🐢",
+          title: "Forearm Prop Tummy Time (90° Lift)",
+          zone: "neck_back",
+          bodyArea: "Neck, Shoulders, Arms & Back",
+          durationLabel: "5–10 mins · 3×/day",
+          defaultMins: 5,
+          howTo: "Place baby on a firm play mat with elbows tucked directly under shoulders. Put an unbreakable mirror or bright toy slightly ahead so baby pushes up on forearms and lifts chest.",
+          benefit: "Builds steady 90° head control, shoulder girdle stability, and upper-back muscles essential for rolling and sitting."
+        },
+        {
+          id: "ex_3_reach",
+          icon: "🎯",
+          title: "Overhead Midline Reach & Grasp",
+          zone: "arms_hands",
+          bodyArea: "Shoulders, Arms, Hands & Chest",
+          durationLabel: "5 mins · 2×/day",
+          defaultMins: 5,
+          howTo: "Lay baby on their back under a play gym or dangle a lightweight rattle over baby's chest (not face). Encourage batting, two-handed midline grasping, and bringing toys to mouth.",
+          benefit: "Strengthens upper arms, hand-eye coordination, and bilateral crossing of the body's midline."
+        },
+        {
+          id: "ex_3_bicycle",
+          icon: "🚲",
+          title: "Active Bicycle Legs & Frog Kicks",
+          zone: "legs_hips",
+          bodyArea: "Hips, Thighs, Core & Digestion",
+          durationLabel: "3–5 mins · 2×/day",
+          defaultMins: 4,
+          howTo: "Hold baby's calves gently and cycle legs slowly, pausing to bring both knees softly toward tummy in a frog position, then let baby kick freely at a hanging kick-toy.",
+          benefit: "Strengthens quadriceps, hip flexors, and lower abdominal core while aiding bowel motility."
+        },
+        {
+          id: "ex_3_roll",
+          icon: "🔄",
+          title: "Assisted Side-to-Side Roll Prep",
+          zone: "core_balance",
+          bodyArea: "Core, Obliques & Spine Rotation",
+          durationLabel: "3–5 mins · 2×/day",
+          defaultMins: 4,
+          howTo: "From baby's back, guide a toy slowly across to one side. Gently guide baby's opposite hip over so baby rotates onto their side and pauses, letting them engage their core to complete the turn. Repeat both sides.",
+          benefit: "Teaches safe segmental trunk rotation and builds abdominal/oblique strength for independent rolling."
+        },
+        {
+          id: "ex_3_track",
+          icon: "👀",
+          title: "180° Sound & Visual Head Turning",
+          zone: "vision_sensory",
+          bodyArea: "Eyes, Neck Mobility & Ears",
+          durationLabel: "3 mins · 2×/day",
+          defaultMins: 3,
+          howTo: "Shake a soft rattle slowly in a wide 180° arc left-to-right and gently up-and-down while baby is on their back or propped on your lap, encouraging smooth head turning in both directions.",
+          benefit: "Maintains balanced neck range of motion, binocular visual tracking, and auditory localization."
+        },
+        {
+          id: "ex_3_stand",
+          icon: "🦵",
+          title: "Supported Lap Standing Bounce",
+          zone: "legs_hips",
+          bodyArea: "Legs, Feet & Postural Core",
+          durationLabel: "2 mins · 2×/day",
+          defaultMins: 2,
+          howTo: "Hold baby securely around the trunk/chest (supporting ribs, never pulling by arms) with bare feet flat on your thighs. Allow baby to bear gentle weight through their legs for short bursts.",
+          benefit: "Stimulates leg weight-bearing proprioception, ankle alignment, and upright postural head control."
+        }
+      ]
+    },
+    {
+      id: "m5_6",
+      label: "5–6m",
+      title: "5–6 Months • Rolling, Tripod Sit & Reach",
+      minMonths: 4.5,
+      maxMonths: 6.5,
+      dailyGoalNote: "NHS / AAP Target: 45–60 mins spread across the day of active floor play — extended-arm tummy time, rolling both ways, tripod sitting, and foot-to-mouth core play.",
+      exercises: [
+        {
+          id: "ex_5_mini_pushup",
+          icon: "💪",
+          title: "Extended-Arm Tummy Push & Pivot",
+          zone: "neck_back",
+          bodyArea: "Arms, Wrists, Shoulders & Back",
+          durationLabel: "5–10 mins · 3×/day",
+          defaultMins: 6,
+          howTo: "During floor tummy time, place enticing toys in a wide semicircle just out of reach. Encourage baby to push onto straight arms, lift their chest high, and pivot in a circle toward toys.",
+          benefit: "Strengthens triceps, open-palm weight-bearing, and lower-back extension needed for crawling."
+        },
+        {
+          id: "ex_5_feet",
+          icon: "🦶",
+          title: "Happy Baby Feet-to-Hands Core Play",
+          zone: "core_balance",
+          bodyArea: "Abdominals, Hips & Hamstrings",
+          durationLabel: "3–5 mins · 2×/day",
+          defaultMins: 4,
+          howTo: "Place bright rattle socks or soft toys near baby's ankles while on their back. Encourage baby to lift legs up, grab their feet, and rock gently side to side.",
+          benefit: "Supercharges deep abdominal core muscles and prepares the pelvis for sitting and rolling."
+        },
+        {
+          id: "ex_5_tripod",
+          icon: "🪑",
+          title: "Supported Tripod Sitting Practice",
+          zone: "core_balance",
+          bodyArea: "Spine, Trunk & Protective Arms",
+          durationLabel: "3–5 mins · 2–3×/day",
+          defaultMins: 4,
+          howTo: "Sit baby on a floor mat surrounded by cushions or between your legs. Place baby's hands forward on the mat between their knees in a tripod stance and offer a toy just in front.",
+          benefit: "Builds upright trunk endurance, balance reactions, and forward protective arm bracing."
+        },
+        {
+          id: "ex_5_transfer",
+          icon: "👐",
+          title: "Hand-to-Hand Toy Transfer",
+          zone: "arms_hands",
+          bodyArea: "Fine Motor Hands & Both Brain Hemispheres",
+          durationLabel: "5 mins · 2×/day",
+          defaultMins: 5,
+          howTo: "Offer lightweight textured rings, silicone teethers, or soft blocks one at a time, then offer a second toy to encourage passing objects smoothly from left hand to right hand.",
+          benefit: "Refines bilateral fine-motor grip, wrist rotation, and purposeful release."
+        },
+        {
+          id: "ex_5_rollboth",
+          icon: "🔄",
+          title: "Independent Tummy-to-Back & Back-to-Tummy Roll",
+          zone: "legs_hips",
+          bodyArea: "Full Body Coordination & Hips",
+          durationLabel: "5 mins · 2×/day",
+          defaultMins: 5,
+          howTo: "Place favorite toys slightly above and to the side of baby's shoulder during floor play to motivate rolling smoothly in both directions (practice both left and right equally).",
+          benefit: "Coordinates head, shoulders, trunk, and legs into fluid full-body mobility."
+        },
+        {
+          id: "ex_5_sensory",
+          icon: "🌈",
+          title: "Multi-Texture Mirror & Peek-a-Boo",
+          zone: "vision_sensory",
+          bodyArea: "Vision, Memory & Social Brain",
+          durationLabel: "5 mins · 2×/day",
+          defaultMins: 5,
+          howTo: "Explore safe crinkle fabrics, wooden spoons, and mirror play while playing gentle peek-a-boo with a muslin cloth so baby reaches to pull it away.",
+          benefit: "Builds object permanence, tactile discrimination, and joyful parent-baby communication."
+        }
+      ]
+    },
+    {
+      id: "m7_8",
+      label: "7–8m",
+      title: "7–8 Months • Sitting, Rocking & Crawling Prep",
+      minMonths: 6.5,
+      maxMonths: 8.5,
+      dailyGoalNote: "NHS / WHO Target: 60+ mins of active floor exploration daily — focus on hands-and-knees rocking, dynamic sitting reach, and tummy/commando crawling.",
+      exercises: [
+        {
+          id: "ex_7_crawlprep",
+          icon: "🐾",
+          title: "Hands-and-Knees Rocking & Crawling",
+          zone: "neck_back",
+          bodyArea: "Shoulders, Core, Hips & Knees",
+          durationLabel: "10 mins · 3×/day",
+          defaultMins: 8,
+          howTo: "On a non-slip mat with bare feet/knees for grip, place a rolling ball or toy slightly ahead. Support baby's hips gently if needed to encourage pushing onto all fours and rocking back and forth.",
+          benefit: "Integrates cross-body brain pathways and builds shoulder, core, and hip power for crawling."
+        },
+        {
+          id: "ex_7_sitreach",
+          icon: "🧘",
+          title: "Dynamic Sitting Reach & Twist",
+          zone: "core_balance",
+          bodyArea: "Core Balance, Trunk & Spine",
+          durationLabel: "5–10 mins · 2×/day",
+          defaultMins: 6,
+          howTo: "While baby sits unsupported on a padded floor, place toys slightly to the left, right, and diagonally so baby leans, grabs, and returns upright without toppling.",
+          benefit: "Trains sideways/backward equilibrium and safe transition from sitting down onto hands and knees."
+        },
+        {
+          id: "ex_7_legpush",
+          icon: "🦵",
+          title: "Kneeling Play at Low Cushion",
+          zone: "legs_hips",
+          bodyArea: "Glutes, Thighs & Hip Stabilizers",
+          durationLabel: "5 mins · 2×/day",
+          defaultMins: 5,
+          howTo: "Place a firm sofa cushion on the floor with toys on top. Help baby kneel tall with hands resting on the cushion to play and build hip-extensor strength.",
+          benefit: "Safely prepares hips, glutes, and thighs for pulling up to stand."
+        },
+        {
+          id: "ex_7_bang",
+          icon: "🥁",
+          title: "Two-Hand Banging & Stacking Cup Play",
+          zone: "arms_hands",
+          bodyArea: "Arms, Wrists & Fine Motor Grip",
+          durationLabel: "5 mins · 2×/day",
+          defaultMins: 5,
+          howTo: "Give baby two lightweight stacking cups or soft blocks to bang together at midline, drop into a wide bowl, and pull back out.",
+          benefit: "Strengthens forearm rotation, cause-and-effect reasoning, and raking-to-pincer finger control."
+        },
+        {
+          id: "ex_7_sensory",
+          icon: "👀",
+          title: "Roll-the-Ball & Hidden Toy Search",
+          zone: "vision_sensory",
+          bodyArea: "Depth Perception & Tracking",
+          durationLabel: "5 mins · 2×/day",
+          defaultMins: 5,
+          howTo: "Sit opposite baby and gently roll a soft textured ball back and forth, or partially hide a toy under a scarf so baby tracks and uncovers it.",
+          benefit: "Develops depth perception, turn-taking, and visual-motor timing."
+        }
+      ]
+    },
+    {
+      id: "m9_10",
+      label: "9–10m",
+      title: "9–10 Months • Crawling, Pull-to-Stand & Pincer",
+      minMonths: 8.5,
+      maxMonths: 10.5,
+      dailyGoalNote: "NHS / WHO Target: Multiple active floor sessions throughout the day — crawling over soft obstacles, pulling up via half-kneel, and fine-motor pincer play.",
+      exercises: [
+        {
+          id: "ex_9_obstacle",
+          icon: "🏔️",
+          title: "Soft Cushion Crawl Obstacle Course",
+          zone: "neck_back",
+          bodyArea: "Full Body, Arms, Back & Core",
+          durationLabel: "10 mins · 2–3×/day",
+          defaultMins: 10,
+          howTo: "Lay firm pillows or rolled blankets across the rug and encourage baby to crawl up and over them to reach favorite toys on the other side.",
+          benefit: "Challenges full-body coordination, reciprocal arm-leg strength, and spatial motor planning."
+        },
+        {
+          id: "ex_9_pullstand",
+          icon: "🧍",
+          title: "Half-Kneel Pull-to-Stand Practice",
+          zone: "legs_hips",
+          bodyArea: "Quads, Glutes, Ankles & Core",
+          durationLabel: "5–10 mins · 2×/day",
+          defaultMins: 6,
+          howTo: "Place interesting toys on a sturdy low ottoman or couch seat (without loose cushions). Encourage baby to place one foot flat in a half-kneel and push up through their legs to stand.",
+          benefit: "Builds symmetrical leg strength and teaches safe controlled lowering back down to a sit."
+        },
+        {
+          id: "ex_9_pincer",
+          icon: "🤏",
+          title: "Pincer Grasp & Container Drop",
+          zone: "arms_hands",
+          bodyArea: "Thumb, Index Finger & Wrist",
+          durationLabel: "5 mins · 2×/day",
+          defaultMins: 5,
+          howTo: "Offer age-safe finger foods (like soft puffs) or large chunky peg toys so baby practices picking up small items between thumb and index finger and placing them in a cup.",
+          benefit: "Refines neat pincer grasp essential for self-feeding and future tool use."
+        },
+        {
+          id: "ex_9_squat",
+          icon: "🌀",
+          title: "Supported Standing Reach & Squat",
+          zone: "core_balance",
+          bodyArea: "Balance, Core & Leg Control",
+          durationLabel: "5 mins · 2×/day",
+          defaultMins: 5,
+          howTo: "While baby stands holding a sturdy low table, place a toy down by their feet so baby practices bending knees to squat/lower smoothly and stand back up.",
+          benefit: "Develops lower-body eccentric strength and balance confidence."
+        },
+        {
+          id: "ex_9_action",
+          icon: "👏",
+          title: "Clap, Wave & Action Songs",
+          zone: "vision_sensory",
+          bodyArea: "Coordination, Hearing & Rhythm",
+          durationLabel: "5 mins · 2×/day",
+          defaultMins: 5,
+          howTo: "Sing interactive songs (Pat-a-Cake, Row Your Boat, If You're Happy and You Know It) facing baby so they imitate clapping, waving, and gentle rocking.",
+          benefit: "Links motor imitation with early language, rhythm, and social bonding."
+        }
+      ]
+    },
+    {
+      id: "m11_12",
+      label: "11–12m+",
+      title: "11–12+ Months • Cruising, Standing & First Steps",
+      minMonths: 10.5,
+      maxMonths: 24,
+      dailyGoalNote: "NHS / WHO Target: Active free movement across the day (avoid >1h strapped in seats/bouncers). Focus on barefoot cruising, squats, push-walkers, and stacking.",
+      exercises: [
+        {
+          id: "ex_11_cruise",
+          icon: "🚶",
+          title: "Barefoot Furniture Cruising",
+          zone: "legs_hips",
+          bodyArea: "Hips, Legs, Feet & Arches",
+          durationLabel: "10–15 mins · 3×/day",
+          defaultMins: 10,
+          howTo: "Place toys spaced out along a sturdy sofa or low bench so baby sidesteps both left and right barefoot, eventually bridging short safe gaps between furniture.",
+          benefit: "Strengthens lateral hip muscles (gluteus medius), natural foot arches, and weight-shifting for walking."
+        },
+        {
+          id: "ex_11_squatstand",
+          icon: "🏋️",
+          title: "Squat-to-Stand Floor Toy Pickup",
+          zone: "core_balance",
+          bodyArea: "Core, Glutes, Knees & Balance",
+          durationLabel: "5–10 mins · 2×/day",
+          defaultMins: 6,
+          howTo: "While baby stands near a sturdy support or with one hand held gently at shoulder height (never above head), invite them to squat down to pick up a block and stand back up.",
+          benefit: "Builds independent balance, ankle stability, and core control needed for unsupported first steps."
+        },
+        {
+          id: "ex_11_push",
+          icon: "🛒",
+          title: "Weighted Push-Box / Push-Walker Play",
+          zone: "neck_back",
+          bodyArea: "Full Body Posture, Arms & Legs",
+          durationLabel: "10 mins · 2×/day",
+          defaultMins: 8,
+          howTo: "Let baby push a sturdy weighted cardboard box or stable floor push-walker (not a seated baby walker, which NHS advises against) across a safe clear room.",
+          benefit: "Encourages natural upright gait, trunk alignment, and confident forward stepping."
+        },
+        {
+          id: "ex_11_stack",
+          icon: "🧱",
+          title: "2-Block Tower & Shape Drop",
+          zone: "arms_hands",
+          bodyArea: "Hands, Fingers & Precision Release",
+          durationLabel: "5–10 mins · 2×/day",
+          defaultMins: 5,
+          howTo: "Practice stacking 2 large soft blocks together, turning chunky board book pages, and dropping balls into a wide container.",
+          benefit: "Builds controlled finger release, wrist precision, and early problem-solving."
+        },
+        {
+          id: "ex_11_dance",
+          icon: "🎵",
+          title: "Music Bounce & Follow-the-Ball",
+          zone: "vision_sensory",
+          bodyArea: "Vestibular Balance, Rhythm & Full Body",
+          durationLabel: "5–10 mins · 2×/day",
+          defaultMins: 5,
+          howTo: "Play upbeat gentle songs for bouncing knees, swaying arms, and chasing a soft rolling ball across the carpet.",
+          benefit: "Boosts vestibular balance, cardiovascular activity, and joyful whole-body coordination."
+        }
+      ]
+    }
+  ];
+
+  let selectedExerciseStageId = null;
+  let activeExTimerId = null;
+  let activeExTimerStart = 0;
+  let activeExTimerInterval = null;
+
+  function getBabyAgeMonths() {
+    const days = Math.max(0, (Date.now() - BIRTH_DATE.getTime()) / 86400000);
+    return days / 30.4375;
+  }
+
+  function getRecommendedExerciseStageId() {
+    const months = getBabyAgeMonths();
+    for (const stage of CLINICAL_EXERCISE_STAGES) {
+      if (months >= stage.minMonths && months < stage.maxMonths) return stage.id;
+    }
+    return months < 2.5 ? "m0_2" : "m11_12";
+  }
+
+  function getTodayDateKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  function selectExerciseStage(stageId) {
+    selectedExerciseStageId = stageId;
+    renderExerciseTab();
+  }
+
+  function selectBabyCurrentExerciseStage() {
+    selectedExerciseStageId = getRecommendedExerciseStageId();
+    renderExerciseTab();
+  }
+
+  function findExerciseById(exId) {
+    for (const stage of CLINICAL_EXERCISE_STAGES) {
+      const found = stage.exercises.find(e => e.id === exId);
+      if (found) return { stage, exercise: found };
+    }
+    return null;
+  }
+
+  function toggleDailyExercise(exId, loggedMinsOverride = null) {
+    const found = findExerciseById(exId);
+    if (!found) return;
+    const { exercise } = found;
+    const dateKey = getTodayDateKey();
+    if (!cachedData) cachedData = {};
+    if (!cachedData.daily_exercises) cachedData.daily_exercises = {};
+    if (!cachedData.daily_exercises[dateKey]) cachedData.daily_exercises[dateKey] = {};
+
+    const existing = cachedData.daily_exercises[dateKey][exId];
+    if (existing && loggedMinsOverride === null) {
+      delete cachedData.daily_exercises[dateKey][exId];
+      rootRef.child(`daily_exercises/${dateKey}/${exId}`).remove();
+      renderExerciseTab();
+      return;
+    }
+
+    const mins = loggedMinsOverride !== null ? Math.max(1, Math.round(loggedMinsOverride)) : (exercise.defaultMins || 5);
+    const rec = {
+      completed: true,
+      mins,
+      zone: exercise.zone,
+      title: exercise.title,
+      by: currentRole,
+      timestamp: Date.now()
+    };
+    cachedData.daily_exercises[dateKey][exId] = rec;
+    rootRef.child(`daily_exercises/${dateKey}/${exId}`).set(rec);
+
+    // Also record in main activity logs so it appears in Calendar & Insights
+    pushLog("exercise", exercise.icon || "🤸", exercise.title, `${mins} mins • ${exercise.bodyArea}`, Date.now(), "Clinical daily activity");
+    renderExerciseTab();
+    showPartnerToast("Activity completed!", `${exercise.title} (${mins}m)`);
+  }
+
+  function toggleExerciseTimer(exId) {
+    if (activeExTimerId === exId) {
+      // Stop timer & log activity
+      const elapsedSecs = Math.max(1, Math.floor((Date.now() - activeExTimerStart) / 1000));
+      const elapsedMins = Math.max(1, Math.round(elapsedSecs / 60));
+      clearInterval(activeExTimerInterval);
+      activeExTimerInterval = null;
+      activeExTimerId = null;
+      activeExTimerStart = 0;
+      toggleDailyExercise(exId, elapsedMins);
+      return;
+    }
+
+    if (activeExTimerInterval) {
+      clearInterval(activeExTimerInterval);
+      activeExTimerInterval = null;
+    }
+    activeExTimerId = exId;
+    activeExTimerStart = Date.now();
+    renderExerciseTab();
+    activeExTimerInterval = setInterval(() => {
+      const btn = document.getElementById(`ex-timer-btn-${activeExTimerId}`);
+      if (!btn) return;
+      const secs = Math.max(0, Math.floor((Date.now() - activeExTimerStart) / 1000));
+      const mm = String(Math.floor(secs / 60)).padStart(2, "0");
+      const ss = String(secs % 60).padStart(2, "0");
+      btn.innerText = `⏹️ ${mm}:${ss} · Finish`;
+    }, 1000);
+  }
+
+  function renderExerciseTab() {
+    const planEl = document.getElementById("exercisePlanContainer");
+    const stripEl = document.getElementById("exerciseStageStrip");
+    if (!planEl || !stripEl) return;
+
+    const recStageId = getRecommendedExerciseStageId();
+    if (!selectedExerciseStageId) selectedExerciseStageId = recStageId;
+    const activeStage = CLINICAL_EXERCISE_STAGES.find(s => s.id === selectedExerciseStageId) || CLINICAL_EXERCISE_STAGES[1];
+
+    const dateKey = getTodayDateKey();
+    const todayMap = (cachedData && cachedData.daily_exercises && cachedData.daily_exercises[dateKey]) || {};
+
+    // Render Stage Selector Pills
+    stripEl.innerHTML = CLINICAL_EXERCISE_STAGES.map(st => {
+      const isActive = st.id === activeStage.id;
+      const isBabyStage = st.id === recStageId;
+      return `<div class="stage-chip ${isActive ? "active" : ""} ${isBabyStage ? "current-age" : ""}" onclick="selectExerciseStage('${st.id}')">${isBabyStage ? "★ " : ""}${st.label}</div>`;
+    }).join("");
+
+    const goalNoteEl = document.getElementById("exerciseStageGoalNote");
+    if (goalNoteEl) goalNoteEl.innerText = activeStage.dailyGoalNote;
+
+    const headingEl = document.getElementById("exerciseListHeading");
+    if (headingEl) headingEl.innerText = activeStage.title.toUpperCase();
+
+    // Calculate today's completion stats for the selected stage
+    const completedInStage = activeStage.exercises.filter(ex => todayMap[ex.id] && todayMap[ex.id].completed);
+    const totalInStage = activeStage.exercises.length;
+    const pct = totalInStage > 0 ? Math.round((completedInStage.length / totalInStage) * 100) : 0;
+
+    // Sum today's active exercise minutes across all checked items + custom exercise logs
+    let totalMinsToday = Object.values(todayMap).reduce((sum, item) => sum + (item && item.mins ? Number(item.mins) : 0), 0);
+    const todayStr = new Date().toDateString();
+    const customExLogs = getAllLogsWithIds().filter(l => l.type === "exercise" && l.notes !== "Clinical daily activity" && new Date(l.timestamp).toDateString() === todayStr);
+    customExLogs.forEach(l => {
+      const m = (l.detail || "").match(/(\d+)\s*min/i);
+      if (m) totalMinsToday += parseInt(m[1], 10);
+    });
+
+    const badgeEl = document.getElementById("exerciseProgressBadge");
+    if (badgeEl) badgeEl.innerText = `${completedInStage.length} / ${totalInStage} Done`;
+    const barEl = document.getElementById("exerciseProgressBar");
+    if (barEl) barEl.style.width = `${pct}%`;
+    const minsEl = document.getElementById("exerciseTodayMins");
+    if (minsEl) minsEl.innerText = `${totalMinsToday} mins today`;
+
+    const ageMonthsStr = getBabyAgeMonths().toFixed(1);
+    const bannerEl = document.getElementById("exerciseStageBanner");
+    if (bannerEl) {
+      bannerEl.innerText = activeStage.id === recStageId
+        ? `Recommended for ${getBabyName()} (~${ageMonthsStr}m)`
+        : `Previewing ${activeStage.label} stage (${getBabyName()} is ~${ageMonthsStr}m)`;
+    }
+
+    // Full-Body Coverage Pills (check across all activities completed today)
+    const workedZones = new Set(Object.values(todayMap).filter(i => i && i.completed && i.zone).map(i => i.zone));
+    const zonesEl = document.getElementById("exerciseBodyZones");
+    if (zonesEl) {
+      zonesEl.innerHTML = EXERCISE_BODY_ZONES.map(z => {
+        const isDone = workedZones.has(z.key);
+        return `<span class="body-zone-pill ${isDone ? "done" : ""}">${isDone ? "✓ " : ""}${z.label}</span>`;
+      }).join("");
+    }
+
+    // Render Interactive Exercise Cards
+    planEl.innerHTML = activeStage.exercises.map(ex => {
+      const doneRec = todayMap[ex.id] && todayMap[ex.id].completed ? todayMap[ex.id] : null;
+      const isRunning = activeExTimerId === ex.id;
+      let timerLabel = "⏱️ Start Timer";
+      if (isRunning) {
+        const secs = Math.max(0, Math.floor((Date.now() - activeExTimerStart) / 1000));
+        timerLabel = `⏹️ ${String(Math.floor(secs / 60)).padStart(2, "0")}:${String(secs % 60).padStart(2, "0")} · Finish`;
+      }
+      return `
+        <div class="exercise-card ${doneRec ? "completed" : ""}">
+          <div class="exercise-card-top">
+            <div class="exercise-icon-box">${ex.icon}</div>
+            <div style="min-width:0; flex:1;">
+              <div style="font-weight:700; font-size:14px; color:var(--text);">${ex.title}</div>
+              <div class="exercise-meta-pills">
+                <span class="ex-badge body-tag">${ex.bodyArea}</span>
+                <span class="ex-badge">⏱️ ${ex.durationLabel}</span>
+              </div>
+            </div>
+          </div>
+          <div class="exercise-desc"><b>How to do it:</b> ${ex.howTo}</div>
+          <div class="exercise-benefit"><b>Clinical benefit:</b> ${ex.benefit}</div>
+          <div class="exercise-action-row">
+            <button type="button" id="ex-timer-btn-${ex.id}" class="btn btn-secondary exercise-action-btn ${isRunning ? "timer-running" : ""}" onclick="toggleExerciseTimer('${ex.id}')">
+              ${timerLabel}
+            </button>
+            <button type="button" class="btn ${doneRec ? "done-btn" : "btn-primary"} exercise-action-btn" onclick="toggleDailyExercise('${ex.id}')">
+              ${doneRec ? `✓ Done (${doneRec.mins}m)` : "✓ Mark Done"}
+            </button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  // ============================================================================
   // 5. SLEEP SESSION PAIRING, DEDUPLICATION & 24H LOGIC
   // ============================================================================
   function parseLocalDateTimeInput(val) {
@@ -3663,6 +4557,7 @@
       generateWeeklyReport();
       renderReports();
     }
+    if (tab === "exercise") renderExerciseTab();
     if (tab === "formula") renderFormulaTab();
     if (tab === "milestones") {
       renderMilestonesChecklist();
@@ -4099,6 +4994,7 @@
     generateWeeklyReport();
     renderReports();
     renderFormulaTab();
+    renderExerciseTab();
   }
 
   function updateSleepTimerDisplay() {
@@ -4829,7 +5725,7 @@
     setTimeout(() => tEl.style.display = "none", 4500);
   }
 
-  function manualRefresh(fromPull = false) {
+  function manualRefresh(fromPull = false, silent = false) {
     db.goOnline();
     const icon = document.getElementById("refreshIcon");
     if (icon) {
@@ -4841,15 +5737,63 @@
     if (swRegistration && typeof swRegistration.update === "function") {
       swRegistration.update().catch(() => {});
     }
+    // Immediately recalculate live clocks (feed/sleep/wake timers) even before network resolves
+    if (cachedData) {
+      renderApp();
+      updateSleepTimerDisplay();
+    }
     return rootRef.once("value").then(snap => {
-      cachedData = snap.val() || {};
+      const val = snap.val() || {};
+      if (val.baby_name) {
+        babyName = val.baby_name;
+        localStorage.setItem("baby_name", babyName);
+      }
+      if (val.feed_interval) {
+        const parsed = parseFloat(val.feed_interval);
+        if (!isNaN(parsed) && parsed > 0) {
+          targetIntervalHours = parsed;
+          localStorage.setItem("feed_interval", String(parsed));
+        }
+      }
+      if (val.push_worker_url) {
+        localStorage.setItem("push_worker_url", normalizeWorkerUrl(val.push_worker_url));
+      }
+      cachedData = val;
       applyTranslations();
       updatePushStatusUI();
-      if (!fromPull) showPartnerToast("Refreshed", "Synced latest data");
+      if (!fromPull && !silent) showPartnerToast("Refreshed", "Synced latest data");
     }).catch(() => {
       applyTranslations();
     });
   }
+
+  // Auto-refresh whenever parent opens or resumes the app on iPhone/PWA
+  let lastAutoRefreshTs = 0;
+  function autoRefreshOnResume() {
+    const now = Date.now();
+    // Always snap wall-clock timings immediately on wake
+    if (cachedData) {
+      renderApp();
+      updateSleepTimerDisplay();
+    }
+    // Throttle cloud re-sync to avoid duplicate firing from focus + visibilitychange
+    if (now - lastAutoRefreshTs < 2000) return;
+    lastAutoRefreshTs = now;
+    manualRefresh(true, true);
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") autoRefreshOnResume();
+  });
+  window.addEventListener("focus", () => {
+    if (document.visibilityState === "visible") autoRefreshOnResume();
+  });
+  window.addEventListener("pageshow", () => {
+    autoRefreshOnResume();
+  });
+  window.addEventListener("online", () => {
+    autoRefreshOnResume();
+  });
 
   function openModal(id, skipReset = false) {
     if (!skipReset) resetAllInputs();
@@ -4906,7 +5850,12 @@
   initFormulaMonthSelect();
   selectRole(currentRole);
   applyTranslations();
-  setInterval(() => { if (document.visibilityState === "visible") renderApp(); }, 30000);
+  setInterval(() => {
+    if (document.visibilityState === "visible") {
+      renderApp();
+      updateSleepTimerDisplay();
+    }
+  }, 15000);
 
   // Register True Browser Service Worker for iOS Push Notifications
   if ("serviceWorker" in navigator) {
